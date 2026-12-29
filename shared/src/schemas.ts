@@ -113,7 +113,7 @@ export const ReconnectRoomSchema = z.object({
 
 export const SelectThemeSchema = z.object({
   themeId: ThemeIdSchema,
-  customTopic: z.string().trim().min(2).max(80).optional(),
+  customTopic: z.string().trim().max(80).optional(),
 });
 
 export const UpdatePoolSchema = z.discriminatedUnion('action', [

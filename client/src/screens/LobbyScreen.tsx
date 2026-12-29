@@ -145,7 +145,12 @@ export function LobbyScreen({
                 key={t.id}
                 type="button"
                 disabled={!isHost || pending}
-                onClick={() => void onSelectTheme(t.id, t.id === 'custom' ? customTopic : undefined)}
+                onClick={() =>
+                  void onSelectTheme(
+                    t.id,
+                    t.id === 'custom' ? customTopic.trim() || undefined : undefined,
+                  )
+                }
                 className={`rounded-xl border p-3 text-left transition cursor-pointer disabled:cursor-default ${
                   active
                     ? 'border-white/50 bg-slate-800 shadow-lg'
