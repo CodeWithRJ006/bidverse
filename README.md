@@ -53,6 +53,6 @@ Real-time online multiplayer squad auction game built with TypeScript, React, Vi
 ## Deployment
 
 Deploy as a single Node.js web service (Render, Railway, Fly.io, Cloud Run):
-- **Build command**: `npm install && npm run build`
+- **Build command**: `npm install --include=dev && npm run build`
 - **Start command**: `npm start`
 - **Health check**: `GET /health`
