@@ -63,12 +63,21 @@ export interface EligibilityResult {
  *   and maxAllowedBid >= minNextBid (uses maxAllowedBid, NOT purse).
  */
 export function canPlayerActOnLot(
-  player: Pick<Player, 'id' | 'connected' | 'purse' | 'squad'>,
-  lot: Pick<LotState, 'currentBid' | 'character' | 'round' | 'highestBidderId'>,
+  player: Pick<Player, 'id' | 'connected' | 'purse' | 'squad' | 'isControllerOnly'>,
+  lot: Pick<LotState, 'currentBid' | 'character' | 'round' | 'highestBidderId' | 'timerExpired'>,
   phase: RoomPhase,
 ): EligibilityResult {
   const maxAllowedBid = calculateMaxAllowedBid(player.purse, player.squad.length);
   const minNextBid = getMinNextBid(lot);
+
+  if (player.isControllerOnly) {
+    return {
+      eligible: false,
+      reason: 'Controller / Auctioneer mode — you manage the stage without bidding.',
+      maxAllowedBid: 0,
+      minNextBid,
+    };
+  }
 
   if (phase === 'PAUSED') {
     return {
@@ -83,6 +92,15 @@ export function canPlayerActOnLot(
     return {
       eligible: false,
       reason: 'Auction is not active',
+      maxAllowedBid,
+      minNextBid,
+    };
+  }
+
+  if (lot.timerExpired) {
+    return {
+      eligible: false,
+      reason: 'Time is up! Waiting for host to Sell or Skip.',
       maxAllowedBid,
       minNextBid,
     };
@@ -147,8 +165,8 @@ export interface QuickBidOption {
  * With an active bid, quick buttons mean currentBid + step (+5, +10, +25, +50).
  */
 export function getQuickBidOptions(
-  player: Pick<Player, 'id' | 'connected' | 'purse' | 'squad'>,
-  lot: Pick<LotState, 'currentBid' | 'character' | 'round' | 'highestBidderId'>,
+  player: Pick<Player, 'id' | 'connected' | 'purse' | 'squad' | 'isControllerOnly'>,
+  lot: Pick<LotState, 'currentBid' | 'character' | 'round' | 'highestBidderId' | 'timerExpired'>,
   phase: RoomPhase,
 ): QuickBidOption[] {
   const eligibility = canPlayerActOnLot(player, lot, phase);
@@ -238,19 +256,20 @@ export function getSquadTotalRating(player: Pick<Player, 'squad'>): number {
  * If rating and money are both tied, declare joint winners.
  */
 export function calculateWinners(players: readonly Player[]): WinnerSummary | null {
-  if (players.length === 0) {
+  const contenders = players.filter((p) => !p.isControllerOnly);
+  if (contenders.length === 0) {
     return null;
   }
 
   let bestRating = -1;
-  for (const p of players) {
+  for (const p of contenders) {
     const rating = getSquadTotalRating(p);
     if (rating > bestRating) {
       bestRating = rating;
     }
   }
 
-  const topRated = players.filter((p) => getSquadTotalRating(p) === bestRating);
+  const topRated = contenders.filter((p) => getSquadTotalRating(p) === bestRating);
   let bestPurse = -1;
   for (const p of topRated) {
     if (p.purse > bestPurse) {
@@ -270,7 +289,7 @@ export function calculateWinners(players: readonly Player[]): WinnerSummary | nu
 export function calculateBestSquadAward(
   players: readonly Player[],
 ): BestSquadAward | null {
-  const validIds = new Set(players.map((p) => p.id));
+  const validIds = new Set(players.filter((p) => !p.isControllerOnly).map((p) => p.id));
   const counts = new Map<string, number>();
 
   for (const voter of players) {

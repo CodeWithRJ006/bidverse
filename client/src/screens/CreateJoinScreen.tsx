@@ -11,7 +11,12 @@ interface CreateJoinScreenProps {
   pending: boolean;
   error: string | null;
   onBack: () => void;
-  onSubmit: (params: { nickname: string; avatar: string; code?: string }) => Promise<void>;
+  onSubmit: (params: {
+    nickname: string;
+    avatar: string;
+    code?: string;
+    controllerOnly?: boolean;
+  }) => Promise<void>;
 }
 
 export function CreateJoinScreen({
@@ -27,6 +32,7 @@ export function CreateJoinScreen({
   const [nickname, setNickname] = useState(initialNickname);
   const [avatar, setAvatar] = useState(initialAvatar);
   const [code, setCode] = useState(initialCode.toUpperCase());
+  const [controllerOnly, setControllerOnly] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,6 +40,7 @@ export function CreateJoinScreen({
       nickname: nickname.trim(),
       avatar,
       code: mode === 'join' ? code.trim().toUpperCase() : undefined,
+      controllerOnly: mode === 'create' ? controllerOnly : undefined,
     });
   };
 
@@ -117,6 +124,25 @@ export function CreateJoinScreen({
               ))}
             </div>
           </div>
+
+          {mode === 'create' && (
+            <label className="flex items-start gap-3 rounded-xl border border-white/10 bg-slate-950/70 p-3 cursor-pointer hover:border-amber-400/40 transition">
+              <input
+                type="checkbox"
+                checked={controllerOnly}
+                onChange={(e) => setControllerOnly(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-amber-500 rounded"
+              />
+              <div>
+                <div className="text-xs font-bold text-white">
+                  Separate Host / Controller Mode (Auctioneer)
+                </div>
+                <div className="text-[11px] text-slate-400 mt-0.5">
+                  Control the stage, Sell, Skip, Pick Characters &amp; Pause without bidding or drafting a squad.
+                </div>
+              </div>
+            </label>
+          )}
 
           <button
             type="submit"

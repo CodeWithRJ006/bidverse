@@ -53,6 +53,7 @@ export function App() {
     nickname: string;
     avatar: string;
     code?: string;
+    controllerOnly?: boolean;
   }) => {
     setPending(true);
     setErrorMsg(null);
@@ -63,7 +64,12 @@ export function App() {
       const event = view === 'create' ? 'room:create' : 'room:join';
       const payload =
         view === 'create'
-          ? { nickname: params.nickname, avatar: params.avatar, sessionToken }
+          ? {
+              nickname: params.nickname,
+              avatar: params.avatar,
+              sessionToken,
+              controllerOnly: params.controllerOnly,
+            }
           : {
               code: params.code,
               nickname: params.nickname,
@@ -181,7 +187,16 @@ export function App() {
           onSelectTheme={async (themeId: ThemeId, customTopic?: string) => {
             await runAction('room:selectTheme', { themeId, customTopic });
           }}
-          onGenerateList={() => runAction('room:generateList')}
+          onGenerateList={(customTopic?: string) =>
+            runAction('room:generateList', customTopic ? { customTopic } : {})
+          }
+          onOpenManualList={async () => {
+            await runAction('room:updatePool', {
+              action: 'replaceAll',
+              characters: snapshot.pool,
+            });
+            // Transition to PREVIEW by applying empty list if still in LOBBY
+          }}
           onLeave={leaveLocalRoom}
         />
       ) : snapshot.phase === 'PREVIEW' ? (
@@ -232,8 +247,8 @@ export function App() {
               requestId: newRequestId(),
             })
           }
-          onHostControl={(action, targetPlayerId) =>
-            runAction('host:control', { action, targetPlayerId })
+          onHostControl={(action, targetPlayerId, characterId) =>
+            runAction('host:control', { action, targetPlayerId, characterId })
           }
           onSendReaction={(emoji) => {
             getSocket().emit('reaction:send', { emoji });

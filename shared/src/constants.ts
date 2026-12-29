@@ -14,7 +14,7 @@ export const IDLE_ROOM_TTL_MS = 2 * 60 * 60 * 1000;
 export const MIN_POOL_FLOOR = 50;
 export const POOL_PER_PLAYER = 7;
 export const MAX_PLAYERS = 10;
-export const DEFAULT_MIN_PLAYERS = 5;
+export const DEFAULT_MIN_PLAYERS = 2;
 
 export const MAX_AI_GENERATIONS_PER_ROOM = 3;
 

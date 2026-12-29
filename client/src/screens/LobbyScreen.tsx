@@ -4,7 +4,7 @@ import {
   type PublicRoomSnapshot,
   type ThemeId,
 } from '@bidverse/shared';
-import { Check, Copy, Sparkles } from 'lucide-react';
+import { Check, Copy, ListPlus, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 
 interface LobbyScreenProps {
@@ -13,7 +13,8 @@ interface LobbyScreenProps {
   pending: boolean;
   error: string | null;
   onSelectTheme: (themeId: ThemeId, customTopic?: string) => Promise<void>;
-  onGenerateList: () => Promise<void>;
+  onGenerateList: (customTopic?: string) => Promise<void>;
+  onOpenManualList: () => Promise<void>;
   onLeave: () => void;
 }
 
@@ -26,6 +27,7 @@ export function LobbyScreen({
   error,
   onSelectTheme,
   onGenerateList,
+  onOpenManualList,
   onLeave,
 }: LobbyScreenProps) {
   const me = snapshot.players.find((p) => p.id === myId);
@@ -80,8 +82,17 @@ export function LobbyScreen({
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
-          {error}
+        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span>{error}</span>
+          {isHost && snapshot.theme.id === 'custom' && (
+            <button
+              type="button"
+              onClick={() => void onOpenManualList()}
+              className="shrink-0 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 cursor-pointer"
+            >
+              Enter List Manually
+            </button>
+          )}
         </div>
       )}
 
@@ -175,23 +186,36 @@ export function LobbyScreen({
         )}
 
         {isHost && (
-          <button
-            type="button"
-            disabled={
-              pending ||
-              (snapshot.theme.id === 'custom' && customTopic.trim().length < 2)
-            }
-            onClick={async () => {
-              if (snapshot.theme.id === 'custom' && customTopic.trim() !== (snapshot.theme.customTopic ?? '')) {
-                await onSelectTheme('custom', customTopic.trim());
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <button
+              type="button"
+              disabled={
+                pending ||
+                (snapshot.theme.id === 'custom' && customTopic.trim().length < 2)
               }
-              await onGenerateList();
-            }}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-amber-500 px-6 py-3.5 text-sm font-bold text-slate-950 hover:bg-amber-400 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Sparkles className="h-4 w-4" />
-            {pending ? 'Generating Character List…' : 'Generate Character List'}
-          </button>
+              onClick={async () => {
+                await onGenerateList(
+                  snapshot.theme.id === 'custom' ? customTopic.trim() : undefined,
+                );
+              }}
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-amber-500 px-6 py-3.5 text-sm font-bold text-slate-950 hover:bg-amber-400 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Sparkles className="h-4 w-4" />
+              {pending ? 'Generating Character List…' : 'Generate Character List'}
+            </button>
+
+            {snapshot.theme.id === 'custom' && (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => void onOpenManualList()}
+                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-slate-950 px-5 py-3.5 text-sm font-bold text-white hover:bg-slate-800 transition cursor-pointer disabled:opacity-40"
+              >
+                <ListPlus className="h-4 w-4" />
+                Build List Manually
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>

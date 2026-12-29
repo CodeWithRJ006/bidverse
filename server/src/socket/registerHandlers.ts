@@ -173,6 +173,7 @@ export function registerSocketHandlers(
           avatar: data.avatar,
           sessionToken: data.sessionToken,
           connectionId: socket.id,
+          controllerOnly: data.controllerOnly,
         });
 
         socket.data.roomCode = state.code;
@@ -307,10 +308,14 @@ export function registerSocketHandlers(
       }
     });
 
-    socket.on('room:generateList', async (_rawPayload: unknown, ack?: unknown) => {
+    socket.on('room:generateList', async (rawPayload: unknown, ack?: unknown) => {
       try {
         const { code, playerId } = requireRoomContext();
-        const res = await roomManager.generateList({ code, actorId: playerId });
+        const customTopic =
+          rawPayload && typeof rawPayload === 'object' && 'customTopic' in rawPayload
+            ? String((rawPayload as { customTopic?: unknown }).customTopic ?? '')
+            : undefined;
+        const res = await roomManager.generateList({ code, actorId: playerId, customTopic });
         safeAck(
           ack,
           res.ok
@@ -410,6 +415,7 @@ export function registerSocketHandlers(
           actorId: playerId,
           action: data.action,
           targetPlayerId: data.targetPlayerId,
+          characterId: data.characterId,
         });
         if (res.ok && data.action === 'kick' && data.targetPlayerId) {
           // Disconnect/remove kicked player's socket from room

@@ -33,6 +33,7 @@ export interface Player {
   nickname: string;
   avatar: string;
   isHost: boolean;
+  isControllerOnly?: boolean;
   connected: boolean;
   disconnectedAt: number | null;
   purse: number;
@@ -60,6 +61,7 @@ export interface LotState {
   bids: BidRecord[];
   endsAt: number;
   pausedRemainingMs: number | null;
+  timerExpired?: boolean;
 }
 
 export interface RoomTheme {
@@ -101,6 +103,8 @@ export interface PublicRoomSnapshot {
   theme: RoomTheme;
   players: Player[];
   pool: Character[];
+  roundQueue?: Character[];
+  unsoldQueue?: Character[];
   unsoldCount: number;
   autoFillCount: number;
   currentLot: LotState | null;

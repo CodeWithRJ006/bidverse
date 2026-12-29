@@ -56,10 +56,16 @@ export function PlayerStrip({
             </div>
 
             <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-300 tabular-nums">
-              <span className="text-emerald-400 font-semibold">{p.purse} Cr</span>
-              <span>
-                {p.squad.length}/{SQUAD_SIZE}
-              </span>
+              {p.isControllerOnly ? (
+                <span className="text-amber-300 font-semibold">🎙️ Auctioneer</span>
+              ) : (
+                <>
+                  <span className="text-emerald-400 font-semibold">{p.purse} Cr</span>
+                  <span>
+                    {p.squad.length}/{SQUAD_SIZE}
+                  </span>
+                </>
+              )}
             </div>
 
             <div className="mt-1 flex items-center gap-1 flex-wrap">

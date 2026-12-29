@@ -142,7 +142,9 @@ describe('Hostile Tester Scenarios', () => {
       amount: 50,
     });
     expect(lateBid.ok).toBe(false);
-    expect(lateBid.errorCode).toBe('STALE_LOT');
+    expect(lateBid.errorCode).toBe('TIMER_EXPIRED');
+    expect(server.roomManager.getRoom(code)!.currentLot!.lotId).toBe(expiredLotId);
+    expect(server.roomManager.getRoom(code)!.currentLot!.timerExpired).toBe(true);
   });
 
   it('3. Refreshing mid-lot: restores player, purse, squad, and currentLot via room:reconnect', async () => {

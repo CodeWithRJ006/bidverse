@@ -36,10 +36,12 @@ export function ResultsScreen({
     }
   }, []);
 
-  const sortedPlayers = [...snapshot.players].sort((a, b) => {
-    const diff = getSquadTotalRating(b) - getSquadTotalRating(a);
-    return diff !== 0 ? diff : b.purse - a.purse;
-  });
+  const sortedPlayers = [...snapshot.players]
+    .filter((p) => !p.isControllerOnly)
+    .sort((a, b) => {
+      const diff = getSquadTotalRating(b) - getSquadTotalRating(a);
+      return diff !== 0 ? diff : b.purse - a.purse;
+    });
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 space-y-6 pb-16">
@@ -91,7 +93,7 @@ export function ResultsScreen({
 
         <div className="flex flex-wrap gap-2">
           {snapshot.players
-            .filter((p) => p.id !== myId)
+            .filter((p) => p.id !== myId && !p.isControllerOnly)
             .map((p) => {
               const votedForThis = me?.votedForPlayerId === p.id;
               return (

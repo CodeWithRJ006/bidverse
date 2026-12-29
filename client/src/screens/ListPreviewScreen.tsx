@@ -5,7 +5,7 @@ import {
   type PublicRoomSnapshot,
   type Tier,
 } from '@bidverse/shared';
-import { Plus, RefreshCw, Shuffle, Trash2 } from 'lucide-react';
+import { ClipboardPaste, Plus, RefreshCw, Shuffle, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { TIER_STYLES } from '../lib/themes';
 
@@ -37,6 +37,8 @@ export function ListPreviewScreen({
   const [newTier, setNewTier] = useState<Tier>('A');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkText, setBulkText] = useState('');
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,7 +46,7 @@ export function ListPreviewScreen({
     const character: Character = {
       id: `manual-${Date.now()}`,
       name: newName.trim(),
-      description: newDesc.trim() || `Custom contender`,
+      description: newDesc.trim() || 'Custom contender',
       rating: Math.max(1, Math.min(100, Number(newRating) || 75)),
       tier: newTier,
       basePrice: getBasePriceForTier(newTier),
@@ -53,6 +55,54 @@ export function ListPreviewScreen({
     await onUpdatePool({ action: 'add', character });
     setNewName('');
     setNewDesc('');
+  };
+
+  const handleBulkImport = async () => {
+    const lines = bulkText
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (lines.length === 0) return;
+
+    const existingNames = new Set(snapshot.pool.map((c) => c.name.toLowerCase()));
+    const imported: Character[] = [...snapshot.pool];
+    const tiers: Tier[] = ['S', 'A', 'B', 'C'];
+
+    lines.forEach((line, idx) => {
+      const [rawName, rawTier, rawRating, rawDesc] = line.split(',').map((s) => s.trim());
+      if (!rawName || existingNames.has(rawName.toLowerCase())) return;
+      existingNames.add(rawName.toLowerCase());
+      const tierCandidate = rawTier?.toUpperCase();
+      const tier: Tier =
+        tierCandidate === 'S' || tierCandidate === 'A' || tierCandidate === 'B' || tierCandidate === 'C'
+          ? tierCandidate
+          : tiers[idx % tiers.length]!;
+      const ratingNum = Number(rawRating);
+      const rating =
+        Number.isFinite(ratingNum) && ratingNum >= 1 && ratingNum <= 100
+          ? Math.round(ratingNum)
+          : tier === 'S'
+            ? 92
+            : tier === 'A'
+              ? 84
+              : tier === 'B'
+                ? 75
+                : 65;
+
+      imported.push({
+        id: `bulk-${Date.now()}-${idx}`,
+        name: rawName.slice(0, 60),
+        description: (rawDesc || 'Custom contender').slice(0, 180),
+        rating,
+        tier,
+        basePrice: getBasePriceForTier(tier),
+        emoji: '⭐',
+      });
+    });
+
+    await onUpdatePool({ action: 'replaceAll', characters: imported });
+    setBulkText('');
+    setBulkOpen(false);
   };
 
   return (
@@ -72,6 +122,15 @@ export function ListPreviewScreen({
 
         {isHost && (
           <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => setBulkOpen((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-slate-950 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer disabled:opacity-40"
+            >
+              <ClipboardPaste className="h-3.5 w-3.5" />
+              Bulk Paste
+            </button>
             <button
               type="button"
               disabled={pending}
@@ -107,6 +166,38 @@ export function ListPreviewScreen({
       {error && (
         <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
           {error}
+        </div>
+      )}
+
+      {isHost && bulkOpen && (
+        <div className="rounded-2xl border border-amber-400/30 bg-slate-900/90 p-4 space-y-2.5">
+          <div className="text-xs font-semibold text-amber-300">
+            Paste one character per line (`Name` or `Name, Tier, Rating, Description`):
+          </div>
+          <textarea
+            rows={5}
+            value={bulkText}
+            onChange={(e) => setBulkText(e.target.value)}
+            placeholder={'Lionel Messi, S, 99, World Cup Champion\nVirat Kohli, S, 98, Chase Master'}
+            className="w-full rounded-xl border border-white/10 bg-slate-950 p-3 text-xs text-white placeholder:text-slate-600 focus:border-amber-400 focus:outline-none"
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setBulkOpen(false)}
+              className="rounded-xl border border-white/10 px-3 py-1.5 text-xs text-slate-300 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={pending || !bulkText.trim()}
+              onClick={() => void handleBulkImport()}
+              className="rounded-xl bg-amber-500 px-4 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 cursor-pointer disabled:opacity-40"
+            >
+              Import Lines
+            </button>
+          </div>
         </div>
       )}
 

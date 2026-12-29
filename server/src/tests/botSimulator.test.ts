@@ -313,8 +313,16 @@ describe('Socket.IO Layer & 20-Game Bot Simulator', () => {
             bot.reconnecting = true;
             bot.socket.disconnect();
             setTimeout(async () => {
+              if (finished) {
+                bot.reconnecting = false;
+                return;
+              }
               try {
                 const newSock = await connectSocket(serverUrl);
+                if (finished) {
+                  newSock.disconnect();
+                  return;
+                }
                 bot.socket = newSock;
                 attachListeners(bot);
                 const rec = await emitAck<{ snapshot: PublicRoomSnapshot }>(
@@ -326,6 +334,8 @@ describe('Socket.IO Layer & 20-Game Bot Simulator', () => {
                   bot.snapshot = rec.data.snapshot;
                   latestSnapshot = rec.data.snapshot;
                 }
+              } catch {
+                // Ignore if server closed as game ended
               } finally {
                 bot.reconnecting = false;
               }
@@ -339,6 +349,19 @@ describe('Socket.IO Layer & 20-Game Bot Simulator', () => {
           if (!me) continue;
 
           const lot = snap.currentLot;
+
+          // If timer expired, host sells (if there is a highest bidder) or skips
+          if (lot.timerExpired) {
+            if (bot.index === 0) {
+              if (lot.highestBidderId) {
+                void emitAck(bot.socket, 'host:control', { action: 'sell' });
+              } else {
+                void emitAck(bot.socket, 'host:control', { action: 'skip' });
+              }
+            }
+            continue;
+          }
+
           const eligibility = canPlayerActOnLot(me, lot, snap.phase);
           if (!eligibility.eligible) continue;
 

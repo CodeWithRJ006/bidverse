@@ -26,6 +26,7 @@ import {
   closeCurrentLot,
   createRoom,
   disconnectPlayer,
+  expireLotTimer,
   hostControl,
   joinRoom,
   passLot,
@@ -148,7 +149,11 @@ export class RoomManager {
     const state = result.state;
 
     // Sync lot timer
-    if (state.phase === 'AUCTION' && state.currentLot) {
+    if (
+      state.phase === 'AUCTION' &&
+      state.currentLot &&
+      !state.currentLot.timerExpired
+    ) {
       const delay = Math.max(0, state.currentLot.endsAt - Date.now());
       const lotId = state.currentLot.lotId;
       this.timers.scheduleLotTimer(code, delay, () => {
@@ -184,10 +189,9 @@ export class RoomManager {
       if (!room || room.phase !== 'AUCTION' || room.currentLot?.lotId !== expectedLotId) {
         return;
       }
-      const res = closeCurrentLot(room, {
+      const res = expireLotTimer(room, {
+        lotId: expectedLotId,
         now: Date.now(),
-        reason: 'TIMER',
-        lotDurationMs: this.lotDurationMs,
       });
       this.syncTimersAndEmit(code, res);
     });
@@ -209,6 +213,7 @@ export class RoomManager {
     avatar: string;
     sessionToken: string;
     connectionId: string;
+    controllerOnly?: boolean;
   }): Promise<{ state: RoomState; playerId: string }> {
     const code = this.generateUniqueCode();
     const hostId = crypto.randomUUID();
@@ -221,6 +226,7 @@ export class RoomManager {
         avatar: params.avatar,
         sessionToken: params.sessionToken,
         connectionId: params.connectionId,
+        controllerOnly: params.controllerOnly,
         minPlayers: this.minPlayers,
         now: Date.now(),
       });
@@ -320,7 +326,7 @@ export class RoomManager {
   }
 
   async generateList(
-    params: { code: string; actorId: string },
+    params: { code: string; actorId: string; customTopic?: string },
     aiOverrides?: Partial<GenerateCustomListOptions>,
   ): Promise<EngineResult> {
     const code = params.code.toUpperCase();
@@ -348,7 +354,7 @@ export class RoomManager {
           errorCode: 'AI_QUOTA_EXCEEDED',
         };
       }
-      const topic = initialRoom.theme.customTopic?.trim() ?? '';
+      const topic = (params.customTopic ?? initialRoom.theme.customTopic ?? '').trim();
       const required = calculatePoolSize(initialRoom.players.length);
       const outcome = await generateCustomList({
         topic,
@@ -368,7 +374,11 @@ export class RoomManager {
             errorCode: outcome.code,
           };
         }
-        const nextRoom = { ...room, aiGenerationsUsed: room.aiGenerationsUsed + 1 };
+        const nextRoom = {
+          ...room,
+          theme: { ...room.theme, customTopic: topic },
+          aiGenerationsUsed: room.aiGenerationsUsed + 1,
+        };
         const res = applyGeneratedList(nextRoom, {
           actorId: params.actorId,
           result: outcome.result,
@@ -517,8 +527,9 @@ export class RoomManager {
   async hostControl(params: {
     code: string;
     actorId: string;
-    action: 'pause' | 'resume' | 'skip' | 'kick' | 'endGame';
+    action: 'pause' | 'resume' | 'sell' | 'skip' | 'selectLot' | 'kick' | 'endGame';
     targetPlayerId?: string;
+    characterId?: string;
   }): Promise<EngineResult> {
     const code = params.code.toUpperCase();
     return this.queue.enqueue(code, () => {
@@ -528,6 +539,7 @@ export class RoomManager {
         actorId: params.actorId,
         action: params.action,
         targetPlayerId: params.targetPlayerId,
+        characterId: params.characterId,
         now: Date.now(),
         lotDurationMs: this.lotDurationMs,
       });

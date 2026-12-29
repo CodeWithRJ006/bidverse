@@ -107,6 +107,7 @@ function createLot(
     bids: [],
     endsAt: now + lotDurationMs,
     pausedRemainingMs: null,
+    timerExpired: false,
   };
 }
 
@@ -118,7 +119,8 @@ function recordProcessedRequestId(state: RoomState, requestId: string): void {
 }
 
 function areAllSquadsFull(players: readonly Player[]): boolean {
-  return players.length > 0 && players.every((p) => p.squad.length >= SQUAD_SIZE);
+  const bidders = players.filter((p) => !p.isControllerOnly);
+  return bidders.length > 0 && bidders.every((p) => p.squad.length >= SQUAD_SIZE);
 }
 
 function dedupeCharacters(characters: readonly Character[]): Character[] {
@@ -141,6 +143,7 @@ export function createRoom(params: {
   avatar: string;
   sessionToken: string;
   connectionId: string;
+  controllerOnly?: boolean;
   minPlayers?: number;
   now: number;
 }): RoomState {
@@ -149,9 +152,10 @@ export function createRoom(params: {
     nickname: params.nickname.trim(),
     avatar: params.avatar,
     isHost: true,
+    isControllerOnly: Boolean(params.controllerOnly),
     connected: true,
     disconnectedAt: null,
-    purse: STARTING_PURSE,
+    purse: params.controllerOnly ? 0 : STARTING_PURSE,
     squad: [],
     votedForPlayerId: null,
   };
@@ -463,6 +467,9 @@ export function updatePool(
     }
     case 'replaceAll':
       state.pool = dedupeCharacters(update.characters);
+      if (state.phase === 'LOBBY') {
+        state.phase = 'PREVIEW';
+      }
       break;
   }
 
@@ -491,16 +498,17 @@ export function startAuction(
   if (prevState.phase !== 'LOBBY' && prevState.phase !== 'PREVIEW') {
     return errResult(prevState, 'Auction has already started', 'INVALID_PHASE');
   }
-  if (prevState.players.length < prevState.minPlayers) {
+  const biddingPlayers = prevState.players.filter((p) => !p.isControllerOnly);
+  if (biddingPlayers.length < prevState.minPlayers) {
     return errResult(
       prevState,
-      `Need at least ${prevState.minPlayers} players to start (currently ${prevState.players.length})`,
+      `Need at least ${prevState.minPlayers} bidding players to start (currently ${biddingPlayers.length})`,
       'NOT_ENOUGH_PLAYERS',
     );
   }
 
   const state = cloneState(prevState);
-  const requiredPoolSize = calculatePoolSize(state.players.length);
+  const requiredPoolSize = calculatePoolSize(biddingPlayers.length);
 
   if (state.pool.length < requiredPoolSize && params.topUpCharacters?.length) {
     const existingNames = new Set(state.pool.map((c) => c.name.trim().toLowerCase()));
@@ -574,6 +582,13 @@ export function placeBid(
   const lot = prevState.currentLot;
   if (params.lotId !== lot.lotId) {
     return errResult(prevState, 'Stale lot ID', 'STALE_LOT');
+  }
+  if (lot.timerExpired || params.now >= lot.endsAt) {
+    return errResult(
+      prevState,
+      'Time is up! Waiting for host to Sell or Skip.',
+      'TIMER_EXPIRED',
+    );
   }
 
   if (prevState.processedRequestIds.includes(params.requestId)) {
@@ -668,6 +683,13 @@ export function passLot(
   if (params.lotId !== lot.lotId) {
     return errResult(prevState, 'Stale lot ID', 'STALE_LOT');
   }
+  if (lot.timerExpired || params.now >= lot.endsAt) {
+    return errResult(
+      prevState,
+      'Time is up! Waiting for host to Sell or Skip.',
+      'TIMER_EXPIRED',
+    );
+  }
   if (prevState.processedRequestIds.includes(params.requestId)) {
     return errResult(prevState, 'Duplicate request ID', 'DUPLICATE_REQUEST');
   }
@@ -702,6 +724,25 @@ export function passLot(
   return okResult(state, [{ type: 'LOT_UPDATED', lot: stateLot }]);
 }
 
+export function expireLotTimer(
+  prevState: RoomState,
+  params: { lotId: string; now: number },
+): EngineResult {
+  if (prevState.phase !== 'AUCTION' || !prevState.currentLot) {
+    return okResult(prevState, []);
+  }
+  if (prevState.currentLot.lotId !== params.lotId || prevState.currentLot.timerExpired) {
+    return okResult(prevState, []);
+  }
+  const state = cloneState(prevState);
+  state.currentLot!.timerExpired = true;
+  state.currentLot!.endsAt = params.now;
+  state.lastActivityAt = params.now;
+  return okResult(state, [
+    { type: 'LOT_UPDATED', lot: state.currentLot! },
+    { type: 'ROOM_UPDATED' },
+  ]);
+}
 export function backInLot(
   prevState: RoomState,
   params: {
@@ -721,6 +762,13 @@ export function backInLot(
   const lot = prevState.currentLot;
   if (params.lotId !== lot.lotId) {
     return errResult(prevState, 'Stale lot ID', 'STALE_LOT');
+  }
+  if (lot.timerExpired || params.now >= lot.endsAt) {
+    return errResult(
+      prevState,
+      'Time is up! Waiting for host to Sell or Skip.',
+      'TIMER_EXPIRED',
+    );
   }
   if (prevState.processedRequestIds.includes(params.requestId)) {
     return errResult(prevState, 'Duplicate request ID', 'DUPLICATE_REQUEST');
@@ -765,8 +813,8 @@ export function closeCurrentLot(
   const events: EngineEvent[] = [];
 
   if (params.reason === 'SKIP') {
-    // Rule 4: Skipped characters go to the auto-fill pool
-    state.autoFillPool.push({ ...lot.character });
+    // Skipped characters return to unsoldQueue so they repeat and the controller can pick them
+    state.unsoldQueue.push({ ...lot.character, basePrice: ROUND_2_BASE_PRICE });
     events.push({
       type: 'LOT_CLOSED',
       lotId: lot.lotId,
@@ -774,7 +822,7 @@ export function closeCurrentLot(
       character: lot.character,
     });
   } else if (lot.highestBidderId) {
-    // Rule 1: Disconnected highest bidder still wins if the timer ends
+    // Rule 1: Disconnected highest bidder still wins if sold
     const winner = state.players.find((p) => p.id === lot.highestBidderId);
     if (winner) {
       winner.purse -= lot.currentBid;
@@ -793,12 +841,7 @@ export function closeCurrentLot(
       });
     }
   } else {
-    if (lot.round === 1) {
-      state.unsoldQueue.push({ ...lot.character, basePrice: ROUND_2_BASE_PRICE });
-    } else {
-      // Round 2 unsold characters go to autoFillPool
-      state.autoFillPool.push({ ...lot.character });
-    }
+    state.unsoldQueue.push({ ...lot.character, basePrice: ROUND_2_BASE_PRICE });
     events.push({
       type: 'LOT_CLOSED',
       lotId: lot.lotId,
@@ -833,8 +876,8 @@ export function closeCurrentLot(
     return okResult(state, events);
   }
 
-  // If Round 1 finished and there are unsold characters, start Round 2 at base price 10
-  if (state.round === 1 && state.unsoldQueue.length > 0) {
+  // Repeat unsold characters as long as players still have open slots
+  if (state.unsoldQueue.length > 0) {
     state.round = 2;
     state.roundQueue = state.unsoldQueue.map((c) => ({
       ...c,
@@ -881,8 +924,11 @@ function finalizeAuction(
     state.autoFillPool.push(state.unsoldQueue.shift()!);
   }
 
-  // Auto-fill any player still short of 5 characters at 10 Cr each
+  // Auto-fill any bidding player still short of 5 characters at 10 Cr each
   for (const player of state.players) {
+    if (player.isControllerOnly) {
+      continue;
+    }
     while (player.squad.length < SQUAD_SIZE) {
       if (state.autoFillPool.length === 0) {
         return errResult(
@@ -918,8 +964,9 @@ export function hostControl(
   prevState: RoomState,
   params: {
     actorId: string;
-    action: 'pause' | 'resume' | 'skip' | 'kick' | 'endGame';
+    action: 'pause' | 'resume' | 'sell' | 'skip' | 'selectLot' | 'kick' | 'endGame';
     targetPlayerId?: string;
+    characterId?: string;
     now: number;
     idGen?: IdGenerator;
     rng?: Rng;
@@ -958,6 +1005,83 @@ export function hostControl(
       state.currentLot!.pausedRemainingMs = null;
       state.lastActivityAt = params.now;
       return okResult(state, [{ type: 'AUCTION_RESUMED', endsAt }]);
+    }
+
+    case 'sell': {
+      if (prevState.phase !== 'AUCTION' && prevState.phase !== 'PAUSED') {
+        return errResult(prevState, 'Auction is not active', 'INVALID_PHASE');
+      }
+      if (!prevState.currentLot) {
+        return errResult(prevState, 'No active lot to sell', 'NO_ACTIVE_LOT');
+      }
+      if (!prevState.currentLot.highestBidderId) {
+        return errResult(
+          prevState,
+          'No bids placed yet — use Skip to mark unsold',
+          'NO_HIGHEST_BIDDER',
+        );
+      }
+      const state = cloneState(prevState);
+      state.phase = 'AUCTION';
+      return closeCurrentLot(state, {
+        now: params.now,
+        idGen,
+        rng: params.rng,
+        reason: 'TIMER',
+        lotDurationMs: params.lotDurationMs,
+      });
+    }
+
+    case 'selectLot': {
+      if (prevState.phase !== 'AUCTION' && prevState.phase !== 'PAUSED') {
+        return errResult(prevState, 'Auction is not active', 'INVALID_PHASE');
+      }
+      if (!params.characterId) {
+        return errResult(prevState, 'Character ID is required', 'MISSING_CHARACTER');
+      }
+      if (prevState.currentLot?.highestBidderId) {
+        return errResult(
+          prevState,
+          'Current lot already has a bid — Sell or Skip it first',
+          'LOT_HAS_BID',
+        );
+      }
+      const state = cloneState(prevState);
+      let picked: Character | undefined;
+      const rqIdx = state.roundQueue.findIndex((c) => c.id === params.characterId);
+      if (rqIdx !== -1) {
+        picked = state.roundQueue.splice(rqIdx, 1)[0];
+      } else {
+        const uqIdx = state.unsoldQueue.findIndex((c) => c.id === params.characterId);
+        if (uqIdx !== -1) {
+          picked = state.unsoldQueue.splice(uqIdx, 1)[0];
+        }
+      }
+      if (!picked) {
+        return errResult(prevState, 'Character is not in the remaining queue', 'NOT_FOUND');
+      }
+      if (state.currentLot) {
+        state.unsoldQueue.push({
+          ...state.currentLot.character,
+          basePrice: ROUND_2_BASE_PRICE,
+        });
+      }
+      const nextLot = createLot(
+        picked,
+        state.round,
+        state.currentLotIndex,
+        state.totalLotsInCurrentRound,
+        params.now,
+        idGen,
+        params.lotDurationMs,
+      );
+      state.phase = 'AUCTION';
+      state.currentLot = nextLot;
+      state.lastActivityAt = params.now;
+      return okResult(state, [
+        { type: 'LOT_STARTED', lot: nextLot },
+        { type: 'ROOM_UPDATED' },
+      ]);
     }
 
     case 'skip': {
@@ -1132,7 +1256,7 @@ export function rematch(
   state.winnerSummary = null;
   state.bestSquadAward = null;
   for (const player of state.players) {
-    player.purse = STARTING_PURSE;
+    player.purse = player.isControllerOnly ? 0 : STARTING_PURSE;
     player.squad = [];
     player.votedForPlayerId = null;
   }
@@ -1156,6 +1280,8 @@ export function toPublicSnapshot(state: RoomState): PublicRoomSnapshot {
       squad: p.squad.map((s) => ({ ...s })),
     })),
     pool: state.pool.map((c) => ({ ...c })),
+    roundQueue: state.roundQueue.map((c) => ({ ...c })),
+    unsoldQueue: state.unsoldQueue.map((c) => ({ ...c })),
     unsoldCount: state.unsoldQueue.length,
     autoFillCount: state.autoFillPool.length,
     currentLot: state.currentLot ? structuredClone(state.currentLot) : null,

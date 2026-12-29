@@ -1,5 +1,15 @@
 import type { PublicRoomSnapshot } from '@bidverse/shared';
-import { Pause, Play, SkipForward, StopCircle, Volume2, VolumeX } from 'lucide-react';
+import {
+  Gavel,
+  ListOrdered,
+  Pause,
+  Play,
+  SkipForward,
+  StopCircle,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
 import { BidControls } from '../components/BidControls';
 import { CharacterCard } from '../components/CharacterCard';
@@ -24,8 +34,9 @@ interface AuctionScreenProps {
   onPass: () => Promise<void>;
   onBackIn: () => Promise<void>;
   onHostControl: (
-    action: 'pause' | 'resume' | 'skip' | 'kick' | 'endGame',
+    action: 'pause' | 'resume' | 'sell' | 'skip' | 'selectLot' | 'kick' | 'endGame',
     targetPlayerId?: string,
+    characterId?: string,
   ) => Promise<void>;
   onSendReaction: (emoji: string) => void;
 }
@@ -46,6 +57,7 @@ export function AuctionScreen({
 }: AuctionScreenProps) {
   const [tab, setTab] = useState<'live' | 'mine' | 'all'>('live');
   const [muted, setMuted] = useState(sound.isMuted());
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const me = snapshot.players.find((p) => p.id === myId)!;
   const isHost = me.isHost;
@@ -59,17 +71,28 @@ export function AuctionScreen({
     isPaused,
   );
 
+  const isTimerExpired = Boolean(lot?.timerExpired || (!isPaused && lot && remainingMs <= 0));
+
   const highestBidder = lot?.highestBidderId
     ? snapshot.players.find((p) => p.id === lot.highestBidderId)
     : null;
+
+  const queuedChars = [
+    ...(snapshot.roundQueue ?? []).map((c) => ({ ...c, source: 'Queue' as const })),
+    ...(snapshot.unsoldQueue ?? []).map((c) => ({ ...c, source: 'Unsold Repeat' as const })),
+  ];
 
   return (
     <div className="mx-auto max-w-6xl px-3 sm:px-4 py-4 space-y-4 pb-16">
       <SoldOverlay banner={closedBanner} />
 
-      {/* Top status bar */}
-      <div className="rounded-2xl border border-white/10 bg-slate-900/90 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      {/* Top broadcast bar */}
+      <div className="rounded-2xl border border-white/10 bg-slate-900/90 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-lg">
         <div className="flex items-center gap-2 text-xs">
+          <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-rose-400 animate-pulse" />
+            LIVE
+          </span>
           <span className="font-black tracking-widest text-amber-400">{snapshot.code}</span>
           <span className="rounded-md bg-slate-800 px-2 py-0.5 font-semibold text-slate-200">
             Round {snapshot.round}
@@ -110,25 +133,65 @@ export function AuctionScreen({
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => void onHostControl('skip')}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer disabled:opacity-40"
-              >
-                <SkipForward className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Skip</span>
-              </button>
-              <button
-                type="button"
-                disabled={pending}
                 onClick={() => void onHostControl('endGame')}
                 className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/20 cursor-pointer disabled:opacity-40"
               >
                 <StopCircle className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">End</span>
+                <span className="hidden sm:inline">End Game</span>
               </button>
             </>
           )}
         </div>
       </div>
+
+      {/* Host Controller Deck */}
+      {isHost && lot && (
+        <div className="rounded-2xl border border-amber-400/30 bg-gradient-to-r from-amber-500/10 via-slate-900/90 to-slate-900/90 p-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
+            Host Control Deck
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={pending || !lot.highestBidderId}
+              onClick={() => void onHostControl('sell')}
+              className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${
+                isTimerExpired && lot.highestBidderId
+                  ? 'bg-emerald-400 text-slate-950 ring-2 ring-emerald-300/70 animate-pulse'
+                  : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+              }`}
+            >
+              <Gavel className="h-3.5 w-3.5" />
+              Sell {lot.highestBidderId ? `(${lot.currentBid} Cr)` : ''}
+            </button>
+
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => void onHostControl('skip')}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-slate-950 px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800 transition cursor-pointer disabled:opacity-40"
+            >
+              <SkipForward className="h-3.5 w-3.5" />
+              Skip / Unsold
+            </button>
+
+            <button
+              type="button"
+              disabled={pending || Boolean(lot.highestBidderId) || queuedChars.length === 0}
+              title={
+                lot.highestBidderId
+                  ? 'Sell or Skip the current bid before picking another character'
+                  : 'Choose which character to put up for bid next'
+              }
+              onClick={() => setPickerOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-2 text-xs font-bold text-indigo-200 hover:bg-indigo-500/25 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <ListOrdered className="h-3.5 w-3.5" />
+              Pick Character ({queuedChars.length})
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Navigation tabs */}
       <div className="flex gap-2">
@@ -143,17 +206,19 @@ export function AuctionScreen({
         >
           Live Auction
         </button>
-        <button
-          type="button"
-          onClick={() => setTab('mine')}
-          className={`rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
-            tab === 'mine'
-              ? 'bg-amber-500 text-slate-950'
-              : 'bg-slate-900 text-slate-300 border border-white/10 hover:bg-slate-800'
-          }`}
-        >
-          My Squad ({me.squad.length}/5)
-        </button>
+        {!me.isControllerOnly && (
+          <button
+            type="button"
+            onClick={() => setTab('mine')}
+            className={`rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+              tab === 'mine'
+                ? 'bg-amber-500 text-slate-950'
+                : 'bg-slate-900 text-slate-300 border border-white/10 hover:bg-slate-800'
+            }`}
+          >
+            My Squad ({me.squad.length}/5)
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setTab('all')}
@@ -193,7 +258,7 @@ export function AuctionScreen({
 
       {tab === 'live' && lot && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Left / Main column: Character + Bid Banner + Controls */}
+          {/* Left / Main column */}
           <div className="lg:col-span-8 space-y-3.5">
             <CharacterCard
               character={lot.character}
@@ -201,12 +266,18 @@ export function AuctionScreen({
             />
 
             {/* Current Bid & Countdown */}
-            <div className="rounded-2xl border border-white/10 bg-slate-900/90 p-3.5 sm:p-4 flex items-center justify-between gap-3">
+            <div
+              className={`rounded-2xl border p-3.5 sm:p-4 flex items-center justify-between gap-3 transition ${
+                isTimerExpired
+                  ? 'border-rose-500/50 bg-rose-950/20'
+                  : 'border-white/10 bg-slate-900/90'
+              }`}
+            >
               <div>
                 <div className="text-[11px] uppercase tracking-wider text-slate-400">
                   {lot.currentBid === 0 ? 'Opening Base Price' : 'Current Highest Bid'}
                 </div>
-                <div className="mt-0.5 flex items-baseline gap-2">
+                <div className="mt-0.5 flex flex-wrap items-baseline gap-2">
                   <span className="text-2xl sm:text-3xl font-black text-white tabular-nums">
                     {lot.currentBid === 0 ? lot.character.basePrice : lot.currentBid} Cr
                   </span>
@@ -218,20 +289,42 @@ export function AuctionScreen({
                     <span className="text-xs text-slate-400">No bids yet</span>
                   )}
                 </div>
+                {isTimerExpired && (
+                  <div className="mt-1 text-xs font-semibold text-rose-300">
+                    {highestBidder
+                      ? `Time's up! Locked at ${lot.currentBid} Cr (${highestBidder.nickname}) — waiting for Host to Sell or Skip.`
+                      : "Time's up! No bids — waiting for Host to Skip or Pick Next."}
+                  </div>
+                )}
               </div>
 
-              <CountdownRing remainingMs={remainingMs} isPaused={isPaused} />
+              <CountdownRing
+                remainingMs={remainingMs}
+                isPaused={isPaused}
+                timerExpired={isTimerExpired}
+              />
             </div>
 
-            <BidControls
-              me={me}
-              lot={lot}
-              phase={snapshot.phase}
-              pending={pending}
-              onBid={onBid}
-              onPass={onPass}
-              onBackIn={onBackIn}
-            />
+            {me.isControllerOnly ? (
+              <div className="rounded-2xl border border-amber-400/30 bg-slate-900/80 p-4 text-center space-y-1">
+                <div className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                  🎙️ Auctioneer / Controller Mode
+                </div>
+                <p className="text-xs text-slate-300">
+                  You control the display and lot outcomes using the Host Control Deck above. Players are bidding live.
+                </p>
+              </div>
+            ) : (
+              <BidControls
+                me={me}
+                lot={{ ...lot, timerExpired: isTimerExpired }}
+                phase={snapshot.phase}
+                pending={pending}
+                onBid={onBid}
+                onPass={onPass}
+                onBackIn={onBackIn}
+              />
+            )}
 
             <EmojiBar reactions={reactions} onSend={onSendReaction} />
           </div>
@@ -279,6 +372,60 @@ export function AuctionScreen({
           onKick={(targetId) => void onHostControl('kick', targetId)}
         />
       </div>
+
+      {/* Host Character Picker Modal */}
+      {pickerOpen && isHost && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-white/15 bg-slate-900 p-4 sm:p-5 shadow-2xl space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-white">
+                Pick Character to Put on Stage
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPickerOpen(false)}
+                className="text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="max-h-80 overflow-y-auto space-y-1.5 pr-1">
+              {queuedChars.map((ch) => (
+                <div
+                  key={`${ch.source}-${ch.id}`}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span>{ch.emoji}</span>
+                      <span className="truncate text-xs font-bold text-white">{ch.name}</span>
+                      <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-slate-300">
+                        {ch.tier} · {ch.rating}
+                      </span>
+                      {ch.source === 'Unsold Repeat' && (
+                        <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] text-amber-300">
+                          Unsold
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={async () => {
+                      await onHostControl('selectLot', undefined, ch.id);
+                      setPickerOpen(false);
+                    }}
+                    className="shrink-0 rounded-lg bg-indigo-500 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-indigo-400 cursor-pointer"
+                  >
+                    Put on Stage
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

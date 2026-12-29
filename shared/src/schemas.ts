@@ -61,6 +61,7 @@ export const PlayerSchema = z.object({
   nickname: NicknameSchema,
   avatar: AvatarSchema,
   isHost: z.boolean(),
+  isControllerOnly: z.boolean().optional(),
   connected: z.boolean(),
   disconnectedAt: z.number().nullable(),
   purse: z.number().int().min(0),
@@ -88,12 +89,14 @@ export const LotStateSchema = z.object({
   bids: z.array(BidRecordSchema),
   endsAt: z.number(),
   pausedRemainingMs: z.number().nullable(),
+  timerExpired: z.boolean().optional(),
 });
 
 export const CreateRoomSchema = z.object({
   nickname: NicknameSchema,
   avatar: AvatarSchema,
   sessionToken: SessionTokenSchema,
+  controllerOnly: z.boolean().optional(),
 });
 
 export const JoinRoomSchema = z.object({
@@ -154,8 +157,9 @@ export const BackInSchema = z.object({
 });
 
 export const HostControlSchema = z.object({
-  action: z.enum(['pause', 'resume', 'skip', 'kick', 'endGame']),
+  action: z.enum(['pause', 'resume', 'sell', 'skip', 'selectLot', 'kick', 'endGame']),
   targetPlayerId: z.string().min(1).optional(),
+  characterId: z.string().min(1).optional(),
 });
 
 export const VoteBestSquadSchema = z.object({

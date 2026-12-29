@@ -9,7 +9,10 @@ interface SquadsViewProps {
 }
 
 export function SquadsView({ mode, players, myId, accentColor }: SquadsViewProps) {
-  const list = mode === 'mine' ? players.filter((p) => p.id === myId) : players;
+  const list =
+    mode === 'mine'
+      ? players.filter((p) => p.id === myId)
+      : players.filter((p) => !p.isControllerOnly);
 
   return (
     <div className="space-y-4">

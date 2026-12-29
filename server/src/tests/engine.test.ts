@@ -331,11 +331,11 @@ describe('AuctionEngine & Rules', () => {
     expect(started.state.pool).toHaveLength(56);
   });
 
-  it('Rule 4 & Unsold Round: unsold Round 1 returns in Round 2 at 10 Cr; skipped go to autoFillPool; auto-fill never runs out', () => {
+  it('Rule 4 & Unsold Round: unsold and skipped repeat at 10 Cr; host can sell, selectLot, and auto-fill never runs out', () => {
     // 10 players -> pool = 70, max total slots = 50 -> 20 surplus
     let state = setupStartedRoom(10, 70, 10_000);
 
-    // Host skips first 5 lots -> they go straight to autoFillPool
+    // Host skips first 5 lots -> they return to unsoldQueue to repeat
     for (let i = 0; i < 5; i++) {
       state = hostControl(state, {
         actorId: 'p1',
@@ -344,38 +344,66 @@ describe('AuctionEngine & Rules', () => {
         idGen: deterministicId,
       }).state;
     }
-    expect(state.autoFillPool).toHaveLength(5);
+    expect(state.unsoldQueue).toHaveLength(5);
 
-    // Let remaining 65 lots go unsold in Round 1
-    for (let i = 0; i < 65; i++) {
+    // Host picks a specific character from the queue to put on stage
+    const pickedChar = state.roundQueue[3]!;
+    const selectRes = hostControl(state, {
+      actorId: 'p1',
+      action: 'selectLot',
+      characterId: pickedChar.id,
+      now: 11_000,
+      idGen: deterministicId,
+    });
+    expect(selectRes.ok).toBe(true);
+    expect(selectRes.state.currentLot?.character.id).toBe(pickedChar.id);
+    state = selectRes.state;
+
+    // p2 bids and host clicks 'sell'
+    state = placeBid(state, {
+      playerId: 'p2',
+      lotId: state.currentLot!.lotId,
+      requestId: 'sell-bid-1',
+      amount: state.currentLot!.character.basePrice,
+      now: 11_100,
+    }).state;
+    const sellRes = hostControl(state, {
+      actorId: 'p1',
+      action: 'sell',
+      now: 11_200,
+      idGen: deterministicId,
+    });
+    expect(sellRes.ok).toBe(true);
+    expect(sellRes.state.players.find((p) => p.id === 'p2')?.squad).toHaveLength(1);
+    state = sellRes.state;
+
+    // Close remaining lots in Round 1 unsold
+    while (state.round === 1) {
       state = closeCurrentLot(state, {
-        now: 20_000 + i,
+        now: 20_000,
         idGen: deterministicId,
         reason: 'TIMER',
       }).state;
     }
 
-    // Should now be in Round 2 with 65 unsold characters at basePrice 10
+    // Should now be in Round 2 with repeating unsold/skipped characters at basePrice 10
     expect(state.round).toBe(2);
     expect(state.phase).toBe('AUCTION');
     expect(state.currentLot?.character.basePrice).toBe(10);
 
-    // Let all 65 lots go unsold in Round 2 as well -> triggers auto-fill for all 10 players (50 slots)
-    for (let i = 0; i < 65; i++) {
-      state = closeCurrentLot(state, {
-        now: 40_000 + i,
-        idGen: deterministicId,
-        reason: 'TIMER',
-      }).state;
-    }
-
-    expect(state.phase).toBe('RESULTS');
-    for (const p of state.players) {
+    // Host ends game -> auto-fill fills all remaining slots at 10 Cr each without running out
+    const ended = hostControl(state, {
+      actorId: 'p1',
+      action: 'endGame',
+      now: 40_000,
+      idGen: deterministicId,
+    });
+    expect(ended.ok).toBe(true);
+    expect(ended.state.phase).toBe('RESULTS');
+    for (const p of ended.state.players) {
       expect(p.squad).toHaveLength(SQUAD_SIZE);
-      expect(p.purse).toBe(950); // 5 * 10 Cr auto-fill
+      expect(p.purse).toBeGreaterThanOrEqual(0);
     }
-    // 70 total - 50 assigned = 20 left in autoFillPool
-    expect(state.autoFillPool).toHaveLength(20);
   });
 
   it('Rule 5: kick mid-auction restarts lot if kicked player was highest bidder, and returns their squad to autoFillPool', () => {
@@ -583,5 +611,72 @@ describe('AuctionEngine & Rules', () => {
     expect(rematched.ok).toBe(true);
     expect(rematched.state.phase).toBe('LOBBY');
     expect(rematched.state.players.every((p) => p.purse === 1000 && p.squad.length === 0)).toBe(true);
+  });
+
+  it('supports separate controllerOnly host mode (controls stage without bidding or squad)', () => {
+    let state = createRoom({
+      code: 'CTRL01',
+      hostId: 'host-ctrl',
+      nickname: 'Auctioneer',
+      avatar: '🎙️',
+      sessionToken: 'tok-ctrl-1111111111111111',
+      connectionId: 'conn-ctrl',
+      controllerOnly: true,
+      minPlayers: 2,
+      now: 10_000,
+    });
+
+    state = joinRoom(state, {
+      playerId: 'b1',
+      nickname: 'Bidder1',
+      avatar: '🦊',
+      sessionToken: 'tok-b1-11111111111111111',
+      connectionId: 'conn-b1',
+      now: 10_000,
+    }).state;
+    state = joinRoom(state, {
+      playerId: 'b2',
+      nickname: 'Bidder2',
+      avatar: '🐯',
+      sessionToken: 'tok-b2-11111111111111111',
+      connectionId: 'conn-b2',
+      now: 10_000,
+    }).state;
+
+    state = applyGeneratedList(state, {
+      actorId: 'host-ctrl',
+      result: { status: 'OK', characters: makeChars(50) },
+      now: 10_000,
+    }).state;
+
+    state = startAuction(state, { actorId: 'host-ctrl', now: 10_000, idGen: deterministicId }).state;
+    expect(state.phase).toBe('AUCTION');
+
+    // Controller cannot bid
+    const ctrlBid = placeBid(state, {
+      playerId: 'host-ctrl',
+      lotId: state.currentLot!.lotId,
+      requestId: 'ctrl-bid',
+      amount: 10,
+      now: 10_100,
+    });
+    expect(ctrlBid.ok).toBe(false);
+
+    // Bidder 1 bids, Controller sells, then ends game -> Bidders get 5, Controller stays 0
+    state = placeBid(state, {
+      playerId: 'b1',
+      lotId: state.currentLot!.lotId,
+      requestId: 'b1-bid',
+      amount: 10,
+      now: 10_200,
+    }).state;
+    state = hostControl(state, { actorId: 'host-ctrl', action: 'sell', now: 10_300, idGen: deterministicId }).state;
+    state = hostControl(state, { actorId: 'host-ctrl', action: 'endGame', now: 10_400, idGen: deterministicId }).state;
+
+    expect(state.phase).toBe('RESULTS');
+    expect(state.players.find((p) => p.id === 'host-ctrl')?.squad).toHaveLength(0);
+    expect(state.players.find((p) => p.id === 'b1')?.squad).toHaveLength(5);
+    expect(state.players.find((p) => p.id === 'b2')?.squad).toHaveLength(5);
+    expect(state.winnerSummary?.winners.every((w) => !w.isControllerOnly)).toBe(true);
   });
 });
