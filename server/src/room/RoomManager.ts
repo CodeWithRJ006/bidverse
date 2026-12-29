@@ -527,9 +527,10 @@ export class RoomManager {
   async hostControl(params: {
     code: string;
     actorId: string;
-    action: 'pause' | 'resume' | 'sell' | 'skip' | 'selectLot' | 'kick' | 'endGame';
+    action: 'pause' | 'resume' | 'sell' | 'skip' | 'selectLot' | 'pushCharacter' | 'kick' | 'endGame';
     targetPlayerId?: string;
     characterId?: string;
+    character?: Character;
   }): Promise<EngineResult> {
     const code = params.code.toUpperCase();
     return this.queue.enqueue(code, () => {
@@ -540,6 +541,7 @@ export class RoomManager {
         action: params.action,
         targetPlayerId: params.targetPlayerId,
         characterId: params.characterId,
+        character: params.character,
         now: Date.now(),
         lotDurationMs: this.lotDurationMs,
       });

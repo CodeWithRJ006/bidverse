@@ -157,9 +157,10 @@ export const BackInSchema = z.object({
 });
 
 export const HostControlSchema = z.object({
-  action: z.enum(['pause', 'resume', 'sell', 'skip', 'selectLot', 'kick', 'endGame']),
+  action: z.enum(['pause', 'resume', 'sell', 'skip', 'selectLot', 'pushCharacter', 'kick', 'endGame']),
   targetPlayerId: z.string().min(1).optional(),
   characterId: z.string().min(1).optional(),
+  character: CharacterSchema.optional(),
 });
 
 export const VoteBestSquadSchema = z.object({

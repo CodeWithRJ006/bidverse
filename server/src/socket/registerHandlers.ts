@@ -416,6 +416,7 @@ export function registerSocketHandlers(
           action: data.action,
           targetPlayerId: data.targetPlayerId,
           characterId: data.characterId,
+          character: data.character,
         });
         if (res.ok && data.action === 'kick' && data.targetPlayerId) {
           // Disconnect/remove kicked player's socket from room

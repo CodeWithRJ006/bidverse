@@ -36,7 +36,7 @@ Real-time online multiplayer squad auction game built with TypeScript, React, Vi
 | `PORT` | `3000` | HTTP & Socket.IO server port |
 | `MIN_PLAYERS` | `5` | Minimum players required to start an auction |
 | `GEMINI_API_KEY` | *(empty)* | Optional Google Gemini API key for custom topics (server-only) |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model used for custom topic generation |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model used for custom topic generation |
 | `REDIS_URL` | *(empty)* | Optional Redis URL for room snapshot persistence |
 
 ## Testing & Verification

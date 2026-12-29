@@ -119,7 +119,7 @@ export async function generateCustomList(
     };
   }
 
-  const model = (options.model ?? process.env.GEMINI_MODEL ?? 'gemini-2.5-flash').trim();
+  const model = (options.model ?? process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite').trim();
   const timeoutMs = options.timeoutMs ?? 12_000;
   const maxRetries = options.maxRetries ?? 2;
   const fetchFn = options.fetchFn ?? fetch;

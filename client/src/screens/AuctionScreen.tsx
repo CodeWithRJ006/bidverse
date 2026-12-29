@@ -1,4 +1,9 @@
-import type { PublicRoomSnapshot } from '@bidverse/shared';
+import {
+  getBasePriceForTier,
+  type Character,
+  type PublicRoomSnapshot,
+  type Tier,
+} from '@bidverse/shared';
 import {
   Gavel,
   ListOrdered,
@@ -34,9 +39,10 @@ interface AuctionScreenProps {
   onPass: () => Promise<void>;
   onBackIn: () => Promise<void>;
   onHostControl: (
-    action: 'pause' | 'resume' | 'sell' | 'skip' | 'selectLot' | 'kick' | 'endGame',
+    action: 'pause' | 'resume' | 'sell' | 'skip' | 'selectLot' | 'pushCharacter' | 'kick' | 'endGame',
     targetPlayerId?: string,
     characterId?: string,
+    character?: Character,
   ) => Promise<void>;
   onSendReaction: (emoji: string) => void;
 }
@@ -58,6 +64,10 @@ export function AuctionScreen({
   const [tab, setTab] = useState<'live' | 'mine' | 'all'>('live');
   const [muted, setMuted] = useState(sound.isMuted());
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [customName, setCustomName] = useState('');
+  const [customDesc, setCustomDesc] = useState('');
+  const [customTier, setCustomTier] = useState<Tier>('S');
+  const [customRating, setCustomRating] = useState(90);
 
   const me = snapshot.players.find((p) => p.id === myId)!;
   const isHost = me.isHost;
@@ -177,17 +187,17 @@ export function AuctionScreen({
 
             <button
               type="button"
-              disabled={pending || Boolean(lot.highestBidderId) || queuedChars.length === 0}
+              disabled={pending || Boolean(lot.highestBidderId)}
               title={
                 lot.highestBidderId
                   ? 'Sell or Skip the current bid before picking another character'
-                  : 'Choose which character to put up for bid next'
+                  : 'Choose or create any character to put up for bid next'
               }
               onClick={() => setPickerOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-400/40 bg-indigo-500/15 px-3.5 py-2 text-xs font-bold text-indigo-200 hover:bg-indigo-500/25 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ListOrdered className="h-3.5 w-3.5" />
-              Pick Character ({queuedChars.length})
+              Pick / Custom Character ({queuedChars.length})
             </button>
           </div>
         </div>
@@ -379,7 +389,7 @@ export function AuctionScreen({
           <div className="w-full max-w-lg rounded-2xl border border-white/15 bg-slate-900 p-4 sm:p-5 shadow-2xl space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold uppercase tracking-wider text-white">
-                Pick Character to Put on Stage
+                Pick or Create Character to Put on Stage
               </h3>
               <button
                 type="button"
@@ -389,6 +399,75 @@ export function AuctionScreen({
                 <X className="h-4 w-4" />
               </button>
             </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!customName.trim()) return;
+                const character: Character = {
+                  id: `host-push-${Date.now()}`,
+                  name: customName.trim(),
+                  description: customDesc.trim() || 'Host special entry',
+                  rating: Math.max(1, Math.min(100, Number(customRating) || 85)),
+                  tier: customTier,
+                  basePrice: getBasePriceForTier(customTier),
+                  emoji: '⭐',
+                };
+                await onHostControl('pushCharacter', undefined, undefined, character);
+                setCustomName('');
+                setCustomDesc('');
+                setPickerOpen(false);
+              }}
+              className="rounded-xl border border-amber-400/30 bg-slate-950/80 p-3 space-y-2"
+            >
+              <div className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                Create &amp; Display Custom Character Now
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <input
+                  type="text"
+                  placeholder="Character name"
+                  value={customName}
+                  onChange={(e) => setCustomName(e.target.value)}
+                  className="sm:col-span-2 rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+                />
+                <select
+                  value={customTier}
+                  onChange={(e) => setCustomTier(e.target.value as Tier)}
+                  className="rounded-lg border border-white/10 bg-slate-900 px-2 py-1.5 text-xs text-white"
+                >
+                  <option value="S">Tier S (50 Cr)</option>
+                  <option value="A">Tier A (30 Cr)</option>
+                  <option value="B">Tier B (20 Cr)</option>
+                  <option value="C">Tier C (10 Cr)</option>
+                </select>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={customRating}
+                  onChange={(e) => setCustomRating(Number(e.target.value))}
+                  aria-label="Custom character rating"
+                  className="rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+                />
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="One-line description (optional)"
+                  value={customDesc}
+                  onChange={(e) => setCustomDesc(e.target.value)}
+                  className="flex-1 rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+                />
+                <button
+                  type="submit"
+                  disabled={pending || !customName.trim()}
+                  className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 cursor-pointer disabled:opacity-40"
+                >
+                  Put on Stage
+                </button>
+              </div>
+            </form>
             <div className="max-h-80 overflow-y-auto space-y-1.5 pr-1">
               {queuedChars.map((ch) => (
                 <div

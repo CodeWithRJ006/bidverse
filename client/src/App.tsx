@@ -247,8 +247,8 @@ export function App() {
               requestId: newRequestId(),
             })
           }
-          onHostControl={(action, targetPlayerId, characterId) =>
-            runAction('host:control', { action, targetPlayerId, characterId })
+          onHostControl={(action, targetPlayerId, characterId, character) =>
+            runAction('host:control', { action, targetPlayerId, characterId, character })
           }
           onSendReaction={(emoji) => {
             getSocket().emit('reaction:send', { emoji });

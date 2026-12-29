@@ -964,9 +964,10 @@ export function hostControl(
   prevState: RoomState,
   params: {
     actorId: string;
-    action: 'pause' | 'resume' | 'sell' | 'skip' | 'selectLot' | 'kick' | 'endGame';
+    action: 'pause' | 'resume' | 'sell' | 'skip' | 'selectLot' | 'pushCharacter' | 'kick' | 'endGame';
     targetPlayerId?: string;
     characterId?: string;
+    character?: Character;
     now: number;
     idGen?: IdGenerator;
     rng?: Rng;
@@ -1068,6 +1069,46 @@ export function hostControl(
       }
       const nextLot = createLot(
         picked,
+        state.round,
+        state.currentLotIndex,
+        state.totalLotsInCurrentRound,
+        params.now,
+        idGen,
+        params.lotDurationMs,
+      );
+      state.phase = 'AUCTION';
+      state.currentLot = nextLot;
+      state.lastActivityAt = params.now;
+      return okResult(state, [
+        { type: 'LOT_STARTED', lot: nextLot },
+        { type: 'ROOM_UPDATED' },
+      ]);
+    }
+
+    case 'pushCharacter': {
+      if (prevState.phase !== 'AUCTION' && prevState.phase !== 'PAUSED') {
+        return errResult(prevState, 'Auction is not active', 'INVALID_PHASE');
+      }
+      if (!params.character) {
+        return errResult(prevState, 'Character details are required', 'MISSING_CHARACTER');
+      }
+      if (prevState.currentLot?.highestBidderId) {
+        return errResult(
+          prevState,
+          'Current lot already has a bid — Sell or Skip it first',
+          'LOT_HAS_BID',
+        );
+      }
+      const state = cloneState(prevState);
+      if (state.currentLot) {
+        state.unsoldQueue.push({
+          ...state.currentLot.character,
+          basePrice: ROUND_2_BASE_PRICE,
+        });
+      }
+      state.pool.push({ ...params.character });
+      const nextLot = createLot(
+        params.character,
         state.round,
         state.currentLotIndex,
         state.totalLotsInCurrentRound,
