@@ -117,11 +117,11 @@ export function App() {
     }
   };
 
-  const runAction = async (event: string, payload: unknown = {}) => {
+  const runAction = async (event: string, payload: unknown = {}, timeoutMs?: number) => {
     setPending(true);
     setErrorMsg(null);
     try {
-      const res = await emitAck(event, payload);
+      const res = await emitAck(event, payload, timeoutMs);
       if (!res.ok && res.error) {
         setErrorMsg(res.error);
       }
@@ -188,7 +188,7 @@ export function App() {
             await runAction('room:selectTheme', { themeId, customTopic });
           }}
           onGenerateList={(customTopic?: string) =>
-            runAction('room:generateList', customTopic ? { customTopic } : {})
+            runAction('room:generateList', customTopic ? { customTopic } : {}, 60_000)
           }
           onOpenManualList={async () => {
             await runAction('room:updatePool', {
@@ -206,7 +206,7 @@ export function App() {
           pending={pending}
           error={errorMsg}
           onUpdatePool={(update) => runAction('room:updatePool', update)}
-          onRegenerate={() => runAction('room:generateList')}
+          onRegenerate={() => runAction('room:generateList', {}, 60_000)}
           onStartAuction={() => runAction('room:startAuction')}
         />
       ) : snapshot.phase === 'RESULTS' ? (

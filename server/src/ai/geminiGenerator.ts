@@ -51,7 +51,7 @@ function buildPrompt(topic: string, count: number, excludeNames: string[]): stri
       : '';
   return [
     `Generate a JSON array of up to ${count} real, accurate, distinct entries for the auction theme: "${topic}".`,
-    `Each item MUST be an object with: "name" (string), "description" (respectful 1-line string under 140 chars), "rating" (integer 50-99), "tier" ("S" | "A" | "B" | "C"), "emoji" (1 emoji).`,
+    `Each item MUST be an object with: "name" (string), "description" (concise respectful 1-line string under 80 chars), "rating" (integer 50-99), "tier" ("S" | "A" | "B" | "C"), "emoji" (1 emoji).`,
     `CRITICAL: Only include real, verifiable entries that genuinely belong to "${topic}". NEVER invent fake names or pad the list if fewer real entries exist.`,
     `Describe real people and deities respectfully.`,
     excludeClause,
@@ -120,7 +120,7 @@ export async function generateCustomList(
   }
 
   const model = (options.model ?? process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite').trim();
-  const timeoutMs = options.timeoutMs ?? 12_000;
+  const timeoutMs = options.timeoutMs ?? 25_000;
   const maxRetries = options.maxRetries ?? 2;
   const fetchFn = options.fetchFn ?? fetch;
 
