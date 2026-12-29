@@ -1,0 +1,250 @@
+import {
+  getBasePriceForTier,
+  TierSchema,
+  type Character,
+  type ListGenerationResult,
+} from '@bidverse/shared';
+import crypto from 'node:crypto';
+import { z } from 'zod';
+import { isTopicBlocked } from './moderation.js';
+
+const RawAiCharacterSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  description: z.string().trim().min(1).max(180),
+  rating: z.number().min(1).max(100),
+  tier: TierSchema,
+  emoji: z.string().trim().min(1).max(8).optional(),
+});
+
+const RawAiResponseSchema = z.array(RawAiCharacterSchema);
+
+export interface GenerateCustomListOptions {
+  topic: string;
+  requiredCount: number;
+  apiKey?: string;
+  model?: string;
+  timeoutMs?: number;
+  maxRetries?: number;
+  fetchFn?: typeof fetch;
+}
+
+export type GeminiGeneratorOutcome =
+  | {
+      ok: true;
+      result: ListGenerationResult;
+    }
+  | {
+      ok: false;
+      code:
+        | 'TOPIC_BLOCKED'
+        | 'API_KEY_MISSING'
+        | 'AI_TIMEOUT'
+        | 'AI_REQUEST_FAILED'
+        | 'AI_INVALID_RESPONSE';
+      error: string;
+    };
+
+function buildPrompt(topic: string, count: number, excludeNames: string[]): string {
+  const excludeClause =
+    excludeNames.length > 0
+      ? `Do NOT repeat any of these already-listed names: ${excludeNames.join(', ')}.`
+      : '';
+  return [
+    `Generate a JSON array of up to ${count} real, accurate, distinct entries for the auction theme: "${topic}".`,
+    `Each item MUST be an object with: "name" (string), "description" (respectful 1-line string under 140 chars), "rating" (integer 50-99), "tier" ("S" | "A" | "B" | "C"), "emoji" (1 emoji).`,
+    `CRITICAL: Only include real, verifiable entries that genuinely belong to "${topic}". NEVER invent fake names or pad the list if fewer real entries exist.`,
+    `Describe real people and deities respectfully.`,
+    excludeClause,
+    `Return ONLY a valid JSON array.`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+function parseGeminiCandidates(payload: unknown): Character[] {
+  const candidateText = (
+    payload as {
+      candidates?: Array<{
+        content?: { parts?: Array<{ text?: string }> };
+      }>;
+    }
+  )?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+  if (!candidateText || typeof candidateText !== 'string') {
+    throw new Error('Empty response text from Gemini');
+  }
+
+  // Strip optional markdown code fences if present
+  const cleaned = candidateText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '');
+
+  const parsedJson: unknown = JSON.parse(cleaned);
+  const validated = RawAiResponseSchema.parse(parsedJson);
+
+  return validated.map((item) => {
+    const rating = Math.round(item.rating);
+    return {
+      id: `custom-${crypto.randomUUID().slice(0, 8)}`,
+      name: item.name.trim(),
+      description: item.description.trim(),
+      rating,
+      tier: item.tier,
+      basePrice: getBasePriceForTier(item.tier),
+      emoji: item.emoji?.trim() || '✨',
+    };
+  });
+}
+
+export async function generateCustomList(
+  options: GenerateCustomListOptions,
+): Promise<GeminiGeneratorOutcome> {
+  const mod = isTopicBlocked(options.topic);
+  if (mod.blocked) {
+    return {
+      ok: false,
+      code: 'TOPIC_BLOCKED',
+      error: mod.reason ?? 'Topic is not allowed.',
+    };
+  }
+
+  const apiKey = (options.apiKey ?? process.env.GEMINI_API_KEY ?? '').trim();
+  if (!apiKey) {
+    return {
+      ok: false,
+      code: 'API_KEY_MISSING',
+      error:
+        'Custom topic AI generation is not configured (missing GEMINI_API_KEY). Please choose a built-in pack or enter your list by hand.',
+    };
+  }
+
+  const model = (options.model ?? process.env.GEMINI_MODEL ?? 'gemini-2.5-flash').trim();
+  const timeoutMs = options.timeoutMs ?? 12_000;
+  const maxRetries = options.maxRetries ?? 2;
+  const fetchFn = options.fetchFn ?? fetch;
+
+  const collected: Character[] = [];
+  const seenNames = new Set<string>();
+
+  let lastErrorCode: 'AI_TIMEOUT' | 'AI_REQUEST_FAILED' | 'AI_INVALID_RESPONSE' =
+    'AI_INVALID_RESPONSE';
+  let lastErrorMessage = 'Failed to generate list from Gemini.';
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const needed = options.requiredCount - collected.length;
+    if (needed <= 0) {
+      break;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+        model,
+      )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const response = await fetchFn(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [
+            {
+              role: 'user',
+              parts: [
+                {
+                  text: buildPrompt(
+                    options.topic,
+                    needed,
+                    Array.from(seenNames),
+                  ),
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.4,
+          },
+        }),
+      });
+
+      if (!response.ok) {
+        lastErrorCode = 'AI_REQUEST_FAILED';
+        if (response.status === 401 || response.status === 403) {
+          lastErrorMessage =
+            'Gemini API rejected the configured key. Please choose a built-in pack or enter a list by hand.';
+          // No point retrying an auth failure
+          clearTimeout(timer);
+          return { ok: false, code: lastErrorCode, error: lastErrorMessage };
+        }
+        lastErrorMessage = `Gemini API returned status ${response.status}. Please try again or use a built-in pack.`;
+        continue;
+      }
+
+      const json = await response.json();
+      const items = parseGeminiCandidates(json);
+
+      let addedThisAttempt = 0;
+      for (const item of items) {
+        const key = item.name.toLowerCase();
+        if (!seenNames.has(key)) {
+          seenNames.add(key);
+          collected.push(item);
+          addedThisAttempt++;
+        }
+      }
+
+      // If we now have enough, we're done
+      if (collected.length >= options.requiredCount) {
+        clearTimeout(timer);
+        return {
+          ok: true,
+          result: {
+            status: 'OK',
+            characters: collected.slice(0, options.requiredCount),
+          },
+        };
+      }
+
+      // If Gemini returned 0 new items even though we asked for more, no need to spin forever
+      if (addedThisAttempt === 0 && attempt >= 1) {
+        break;
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        lastErrorCode = 'AI_TIMEOUT';
+        lastErrorMessage =
+          'Gemini request timed out. You can retry, choose a built-in pack, or type a list by hand.';
+      } else {
+        lastErrorCode = 'AI_INVALID_RESPONSE';
+        lastErrorMessage =
+          'Gemini returned an unreadable response. You can retry, choose a built-in pack, or type a list by hand.';
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // Rule 9: If we found some real entries but fewer than required, report exact count without inventing names
+  if (collected.length > 0 && collected.length < options.requiredCount) {
+    return {
+      ok: true,
+      result: {
+        status: 'INSUFFICIENT_ENTRIES',
+        foundCount: collected.length,
+        requiredCount: options.requiredCount,
+        characters: collected,
+        message: `Only found ${collected.length} real entries for "${options.topic}"; need ${options.requiredCount}. Add more by hand or change topic.`,
+      },
+    };
+  }
+
+  return {
+    ok: false,
+    code: lastErrorCode,
+    error: lastErrorMessage,
+  };
+}

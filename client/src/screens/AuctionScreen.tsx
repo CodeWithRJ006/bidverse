@@ -1,0 +1,284 @@
+import type { PublicRoomSnapshot } from '@bidverse/shared';
+import { Pause, Play, SkipForward, StopCircle, Volume2, VolumeX } from 'lucide-react';
+import { useState } from 'react';
+import { BidControls } from '../components/BidControls';
+import { CharacterCard } from '../components/CharacterCard';
+import { CountdownRing } from '../components/CountdownRing';
+import { EmojiBar } from '../components/EmojiBar';
+import { PlayerStrip } from '../components/PlayerStrip';
+import { SoldOverlay } from '../components/SoldOverlay';
+import { useCountdown } from '../hooks/useCountdown';
+import type { ClosedLotBanner, FloatingReaction } from '../hooks/useRoom';
+import { sound } from '../lib/sound';
+import { SquadsView } from './SquadsView';
+
+interface AuctionScreenProps {
+  snapshot: PublicRoomSnapshot;
+  myId: string;
+  clockOffsetMs: number;
+  closedBanner: ClosedLotBanner | null;
+  reactions: FloatingReaction[];
+  pending: boolean;
+  error: string | null;
+  onBid: (amount: number) => Promise<void>;
+  onPass: () => Promise<void>;
+  onBackIn: () => Promise<void>;
+  onHostControl: (
+    action: 'pause' | 'resume' | 'skip' | 'kick' | 'endGame',
+    targetPlayerId?: string,
+  ) => Promise<void>;
+  onSendReaction: (emoji: string) => void;
+}
+
+export function AuctionScreen({
+  snapshot,
+  myId,
+  clockOffsetMs,
+  closedBanner,
+  reactions,
+  pending,
+  error,
+  onBid,
+  onPass,
+  onBackIn,
+  onHostControl,
+  onSendReaction,
+}: AuctionScreenProps) {
+  const [tab, setTab] = useState<'live' | 'mine' | 'all'>('live');
+  const [muted, setMuted] = useState(sound.isMuted());
+
+  const me = snapshot.players.find((p) => p.id === myId)!;
+  const isHost = me.isHost;
+  const isPaused = snapshot.phase === 'PAUSED';
+  const lot = snapshot.currentLot;
+
+  const remainingMs = useCountdown(
+    lot?.endsAt ?? null,
+    lot?.pausedRemainingMs ?? null,
+    clockOffsetMs,
+    isPaused,
+  );
+
+  const highestBidder = lot?.highestBidderId
+    ? snapshot.players.find((p) => p.id === lot.highestBidderId)
+    : null;
+
+  return (
+    <div className="mx-auto max-w-6xl px-3 sm:px-4 py-4 space-y-4 pb-16">
+      <SoldOverlay banner={closedBanner} />
+
+      {/* Top status bar */}
+      <div className="rounded-2xl border border-white/10 bg-slate-900/90 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 text-xs">
+          <span className="font-black tracking-widest text-amber-400">{snapshot.code}</span>
+          <span className="rounded-md bg-slate-800 px-2 py-0.5 font-semibold text-slate-200">
+            Round {snapshot.round}
+          </span>
+          {lot && (
+            <span className="text-slate-400">
+              Lot {lot.lotIndex + 1} / {lot.totalLotsInRound}
+            </span>
+          )}
+          {isPaused && (
+            <span className="rounded-md bg-amber-500/20 border border-amber-400/40 px-2 py-0.5 font-bold text-amber-300">
+              PAUSED
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setMuted(sound.toggleMute())}
+            className="rounded-lg border border-white/10 bg-slate-950 p-1.5 text-slate-300 hover:text-white cursor-pointer"
+            title={muted ? 'Unmute sounds' : 'Mute sounds'}
+          >
+            {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+          </button>
+
+          {isHost && (
+            <>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => void onHostControl(isPaused ? 'resume' : 'pause')}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer disabled:opacity-40"
+              >
+                {isPaused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+                <span className="hidden sm:inline">{isPaused ? 'Resume' : 'Pause'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => void onHostControl('skip')}
+                className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-slate-950 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer disabled:opacity-40"
+              >
+                <SkipForward className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Skip</span>
+              </button>
+              <button
+                type="button"
+                disabled={pending}
+                onClick={() => void onHostControl('endGame')}
+                className="inline-flex items-center gap-1 rounded-lg border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/20 cursor-pointer disabled:opacity-40"
+              >
+                <StopCircle className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">End</span>
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Navigation tabs */}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setTab('live')}
+          className={`rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+            tab === 'live'
+              ? 'bg-amber-500 text-slate-950'
+              : 'bg-slate-900 text-slate-300 border border-white/10 hover:bg-slate-800'
+          }`}
+        >
+          Live Auction
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('mine')}
+          className={`rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+            tab === 'mine'
+              ? 'bg-amber-500 text-slate-950'
+              : 'bg-slate-900 text-slate-300 border border-white/10 hover:bg-slate-800'
+          }`}
+        >
+          My Squad ({me.squad.length}/5)
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('all')}
+          className={`rounded-xl px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
+            tab === 'all'
+              ? 'bg-amber-500 text-slate-950'
+              : 'bg-slate-900 text-slate-300 border border-white/10 hover:bg-slate-800'
+          }`}
+        >
+          All Squads
+        </button>
+      </div>
+
+      {error && (
+        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-200">
+          {error}
+        </div>
+      )}
+
+      {tab === 'mine' && (
+        <SquadsView
+          mode="mine"
+          players={snapshot.players}
+          myId={myId}
+          accentColor={snapshot.theme.accentColor}
+        />
+      )}
+
+      {tab === 'all' && (
+        <SquadsView
+          mode="all"
+          players={snapshot.players}
+          myId={myId}
+          accentColor={snapshot.theme.accentColor}
+        />
+      )}
+
+      {tab === 'live' && lot && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          {/* Left / Main column: Character + Bid Banner + Controls */}
+          <div className="lg:col-span-8 space-y-3.5">
+            <CharacterCard
+              character={lot.character}
+              accentColor={snapshot.theme.accentColor}
+            />
+
+            {/* Current Bid & Countdown */}
+            <div className="rounded-2xl border border-white/10 bg-slate-900/90 p-3.5 sm:p-4 flex items-center justify-between gap-3">
+              <div>
+                <div className="text-[11px] uppercase tracking-wider text-slate-400">
+                  {lot.currentBid === 0 ? 'Opening Base Price' : 'Current Highest Bid'}
+                </div>
+                <div className="mt-0.5 flex items-baseline gap-2">
+                  <span className="text-2xl sm:text-3xl font-black text-white tabular-nums">
+                    {lot.currentBid === 0 ? lot.character.basePrice : lot.currentBid} Cr
+                  </span>
+                  {highestBidder ? (
+                    <span className="text-xs sm:text-sm font-semibold text-amber-300">
+                      by {highestBidder.avatar} {highestBidder.nickname}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-slate-400">No bids yet</span>
+                  )}
+                </div>
+              </div>
+
+              <CountdownRing remainingMs={remainingMs} isPaused={isPaused} />
+            </div>
+
+            <BidControls
+              me={me}
+              lot={lot}
+              phase={snapshot.phase}
+              pending={pending}
+              onBid={onBid}
+              onPass={onPass}
+              onBackIn={onBackIn}
+            />
+
+            <EmojiBar reactions={reactions} onSend={onSendReaction} />
+          </div>
+
+          {/* Right column: Live Bid History */}
+          <div className="lg:col-span-4 rounded-2xl border border-white/10 bg-slate-900/80 p-3.5 flex flex-col">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+              Live Bid History
+            </h3>
+            {lot.bids.length === 0 ? (
+              <div className="flex-1 flex items-center justify-center py-6 text-xs text-slate-500">
+                Waiting for opening bid…
+              </div>
+            ) : (
+              <div className="space-y-1.5 max-h-64 lg:max-h-[420px] overflow-y-auto pr-1">
+                {[...lot.bids].reverse().map((b) => (
+                  <div
+                    key={b.id}
+                    className="flex items-center justify-between rounded-lg bg-slate-950/70 px-2.5 py-1.5 text-xs"
+                  >
+                    <span className="font-semibold text-slate-200 truncate">
+                      {b.nickname}
+                    </span>
+                    <span className="font-bold text-amber-300 tabular-nums">
+                      {b.amount} Cr
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* All Players' Status */}
+      <div className="space-y-2">
+        <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+          Players
+        </div>
+        <PlayerStrip
+          players={snapshot.players}
+          currentLot={lot}
+          myId={myId}
+          isHost={isHost}
+          onKick={(targetId) => void onHostControl('kick', targetId)}
+        />
+      </div>
+    </div>
+  );
+}
