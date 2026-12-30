@@ -6,6 +6,7 @@ interface SquadsViewProps {
   players: Player[];
   myId: string;
   accentColor: string;
+  squadSize?: number;
   stealthMode?: boolean;
   hideStats?: boolean;
 }
@@ -15,6 +16,7 @@ export function SquadsView({
   players,
   myId,
   accentColor,
+  squadSize = SQUAD_SIZE,
   stealthMode = false,
   hideStats = false,
 }: SquadsViewProps) {
@@ -44,7 +46,7 @@ export function SquadsView({
                 <span className="text-slate-300">
                   Slots:{' '}
                   <strong className="text-white">
-                    {player.squad.length}/{SQUAD_SIZE}
+                    {player.squad.length}/{squadSize}
                   </strong>
                 </span>
                 {!hideStats && (

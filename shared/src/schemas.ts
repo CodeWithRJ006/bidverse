@@ -66,7 +66,7 @@ export const PlayerSchema = z.object({
   connected: z.boolean(),
   disconnectedAt: z.number().nullable(),
   purse: z.number().int().min(0),
-  squad: z.array(SquadMemberSchema).max(SQUAD_SIZE),
+  squad: z.array(SquadMemberSchema).max(15),
   votedForPlayerId: z.string().nullable(),
 });
 
@@ -182,11 +182,20 @@ export const ReactionSchema = z.object({
   emoji: z.string().trim().min(1).max(8),
 });
 
+export const ChatMessageSchema = z.object({
+  text: z.string().trim().min(1, 'Message cannot be empty').max(200, 'Message too long'),
+});
+
+export const SetSquadSizeSchema = z.object({
+  squadSize: z.number().int().min(1).max(15),
+});
+
 export const RoomStateSnapshotSchema = z.object({
   code: RoomCodeSchema,
   phase: RoomPhaseSchema,
   round: z.union([z.literal(1), z.literal(2)]),
   minPlayers: z.number().int().min(1).max(MAX_PLAYERS),
+  squadSize: z.number().int().min(1).max(15).default(SQUAD_SIZE),
   theme: z.object({
     id: ThemeIdSchema,
     customTopic: z.string().optional(),

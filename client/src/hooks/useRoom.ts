@@ -1,4 +1,4 @@
-import type { Character, LotState, PublicRoomSnapshot } from '@bidverse/shared';
+import type { Character, ChatMessage, LotState, PublicRoomSnapshot } from '@bidverse/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getOrCreateSessionToken, saveLastRoomCode } from '../lib/session';
 import { emitAck, getSocket } from '../lib/socket';
@@ -26,6 +26,7 @@ export function useRoom() {
   const [clockOffsetMs, setClockOffsetMs] = useState<number>(0);
   const [closedBanner, setClosedBanner] = useState<ClosedLotBanner | null>(null);
   const [reactions, setReactions] = useState<FloatingReaction[]>([]);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [takenOverMsg, setTakenOverMsg] = useState<string | null>(null);
   const [kickedMsg, setKickedMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -155,6 +156,10 @@ export function useRoom() {
       }, 2400);
     };
 
+    const onChat = (msg: ChatMessage) => {
+      setChatMessages((prev) => [...prev.slice(-79), msg]);
+    };
+
     const onTakenOver = (payload: { message: string }) => {
       setTakenOverMsg(payload.message);
     };
@@ -176,6 +181,7 @@ export function useRoom() {
     socket.on('auction:paused', onPaused);
     socket.on('auction:resumed', onResumed);
     socket.on('reaction:broadcast', onReaction);
+    socket.on('chat:broadcast', onChat);
     socket.on('session:takenOver', onTakenOver);
     socket.on('player:kicked', onKicked);
 
@@ -190,6 +196,7 @@ export function useRoom() {
       socket.off('auction:paused', onPaused);
       socket.off('auction:resumed', onResumed);
       socket.off('reaction:broadcast', onReaction);
+      socket.off('chat:broadcast', onChat);
       socket.off('session:takenOver', onTakenOver);
       socket.off('player:kicked', onKicked);
     };
@@ -211,6 +218,7 @@ export function useRoom() {
   const leaveLocalRoom = useCallback(() => {
     setSnapshot(null);
     setPlayerId(null);
+    setChatMessages([]);
     saveLastRoomCode('');
   }, []);
 
@@ -221,6 +229,7 @@ export function useRoom() {
     clockOffsetMs,
     closedBanner,
     reactions,
+    chatMessages,
     takenOverMsg,
     kickedMsg,
     errorMsg,

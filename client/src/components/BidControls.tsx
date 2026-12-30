@@ -13,6 +13,7 @@ interface BidControlsProps {
   me: Player;
   lot: LotState;
   phase: RoomPhase;
+  squadSize?: number;
   pending: boolean;
   onBid: (amount: number) => Promise<void>;
   onPass: () => Promise<void>;
@@ -23,15 +24,16 @@ export function BidControls({
   me,
   lot,
   phase,
+  squadSize = SQUAD_SIZE,
   pending,
   onBid,
   onPass,
   onBackIn,
 }: BidControlsProps) {
   const [customAmount, setCustomAmount] = useState('');
-  const maxAllowed = calculateMaxAllowedBid(me.purse, me.squad.length);
-  const eligibility = canPlayerActOnLot(me, lot, phase);
-  const quickOptions = getQuickBidOptions(me, lot, phase);
+  const maxAllowed = calculateMaxAllowedBid(me.purse, me.squad.length, squadSize);
+  const eligibility = canPlayerActOnLot(me, lot, phase, squadSize);
+  const quickOptions = getQuickBidOptions(me, lot, phase, squadSize);
   const hasPassed = lot.passedPlayerIds.includes(me.id);
 
   const handleCustomSubmit = async (e: React.FormEvent) => {
@@ -61,7 +63,7 @@ export function BidControls({
         <div>
           <div className="text-[11px] uppercase tracking-wider text-slate-400">Squad</div>
           <div className="text-sm sm:text-base font-bold text-white tabular-nums">
-            {me.squad.length} / {SQUAD_SIZE}
+            {me.squad.length} / {squadSize}
           </div>
         </div>
       </div>

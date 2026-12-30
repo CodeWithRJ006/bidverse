@@ -96,11 +96,21 @@ export interface BestSquadAward {
   voteCount: number;
 }
 
+export interface ChatMessage {
+  id: string;
+  playerId: string;
+  nickname: string;
+  avatar: string;
+  text: string;
+  timestamp: number;
+}
+
 export interface PublicRoomSnapshot {
   code: string;
   phase: RoomPhase;
   round: 1 | 2;
   minPlayers: number;
+  squadSize: number;
   theme: RoomTheme;
   players: Player[];
   pool: Character[];
@@ -121,6 +131,7 @@ export interface RoomState {
   phase: RoomPhase;
   round: 1 | 2;
   minPlayers: number;
+  squadSize: number;
   theme: RoomTheme;
   players: Player[];
   pool: Character[];

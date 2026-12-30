@@ -118,9 +118,9 @@ function recordProcessedRequestId(state: RoomState, requestId: string): void {
   }
 }
 
-function areAllSquadsFull(players: readonly Player[]): boolean {
+function areAllSquadsFull(players: readonly Player[], squadSize = SQUAD_SIZE): boolean {
   const bidders = players.filter((p) => !p.isControllerOnly);
-  return bidders.length > 0 && bidders.every((p) => p.squad.length >= SQUAD_SIZE);
+  return bidders.length > 0 && bidders.every((p) => p.squad.length >= squadSize);
 }
 
 function shuffleArray<T>(items: readonly T[], rng: Rng): T[] {
@@ -215,6 +215,7 @@ export function createRoom(params: {
     phase: 'LOBBY',
     round: 1,
     minPlayers: params.minPlayers ?? DEFAULT_MIN_PLAYERS,
+    squadSize: SQUAD_SIZE,
     theme: {
       id: 'marvel',
       accentColor: THEMES.marvel.accentColor,
@@ -401,6 +402,24 @@ export function checkHostDropFailover(
   ]);
 }
 
+export function setSquadSize(
+  prevState: RoomState,
+  params: { actorId: string; squadSize: number; now: number },
+): EngineResult {
+  const actor = prevState.players.find((p) => p.id === params.actorId);
+  if (!actor?.isHost) {
+    return errResult(prevState, 'Only the host can change squad size', 'NOT_HOST');
+  }
+  if (prevState.phase !== 'LOBBY' && prevState.phase !== 'PREVIEW') {
+    return errResult(prevState, 'Cannot change squad size after auction starts', 'INVALID_PHASE');
+  }
+  const size = Math.max(1, Math.min(15, Math.floor(params.squadSize)));
+  const state = cloneState(prevState);
+  state.squadSize = size;
+  state.lastActivityAt = params.now;
+  return okResult(state, [{ type: 'ROOM_UPDATED' }]);
+}
+
 export function selectTheme(
   prevState: RoomState,
   params: { actorId: string; themeId: ThemeId; customTopic?: string; now: number },
@@ -559,7 +578,15 @@ export function startAuction(
   }
 
   const state = cloneState(prevState);
-  const requiredPoolSize = calculatePoolSize(biddingPlayers.length);
+  const rawRequired = calculatePoolSize(biddingPlayers.length, state.squadSize);
+  const minNeededForSquads = Math.max(50, biddingPlayers.length * state.squadSize);
+  const requiredPoolSize =
+    state.squadSize > SQUAD_SIZE &&
+    params.topUpCharacters &&
+    params.topUpCharacters.length > 0 &&
+    params.topUpCharacters.length < rawRequired
+      ? Math.min(rawRequired, Math.max(minNeededForSquads, params.topUpCharacters.length))
+      : rawRequired;
 
   if (state.pool.length < requiredPoolSize && params.topUpCharacters?.length) {
     const existingNames = new Set(state.pool.map((c) => c.name.trim().toLowerCase()));
@@ -651,8 +678,8 @@ export function placeBid(
     return errResult(prevState, 'Player not found', 'PLAYER_NOT_FOUND');
   }
 
-  // Rule 1: Eligibility check using maxAllowedBid, connected, squad < 5, not highest bidder
-  const eligibility = canPlayerActOnLot(player, lot, prevState.phase);
+  // Rule 1: Eligibility check using maxAllowedBid, connected, squad < squadSize, not highest bidder
+  const eligibility = canPlayerActOnLot(player, lot, prevState.phase, prevState.squadSize);
   if (!eligibility.eligible) {
     return errResult(prevState, eligibility.reason ?? 'Not eligible to bid', 'NOT_ELIGIBLE');
   }
@@ -667,7 +694,7 @@ export function placeBid(
     );
   }
 
-  const maxAllowed = calculateMaxAllowedBid(player.purse, player.squad.length);
+  const maxAllowed = calculateMaxAllowedBid(player.purse, player.squad.length, prevState.squadSize);
   if (params.amount > maxAllowed) {
     return errResult(
       prevState,
@@ -699,7 +726,7 @@ export function placeBid(
   state.lastActivityAt = params.now;
 
   // Check if all other eligible players had already passed
-  if (shouldAutoCloseLot(state.players, stateLot, state.phase)) {
+  if (shouldAutoCloseLot(state.players, stateLot, state.phase, state.squadSize)) {
     return closeCurrentLot(state, {
       now: params.now,
       idGen,
@@ -750,7 +777,7 @@ export function passLot(
     return errResult(prevState, 'Player not found', 'PLAYER_NOT_FOUND');
   }
 
-  const eligibility = canPlayerActOnLot(player, lot, prevState.phase);
+  const eligibility = canPlayerActOnLot(player, lot, prevState.phase, prevState.squadSize);
   if (!eligibility.eligible) {
     return errResult(prevState, eligibility.reason ?? 'Not eligible to pass', 'NOT_ELIGIBLE');
   }
@@ -763,7 +790,7 @@ export function passLot(
   recordProcessedRequestId(state, params.requestId);
   state.lastActivityAt = params.now;
 
-  if (shouldAutoCloseLot(state.players, stateLot, state.phase)) {
+  if (shouldAutoCloseLot(state.players, stateLot, state.phase, state.squadSize)) {
     return closeCurrentLot(state, {
       now: params.now,
       idGen: params.idGen,
@@ -830,7 +857,7 @@ export function backInLot(
     return errResult(prevState, 'Player not found', 'PLAYER_NOT_FOUND');
   }
 
-  const eligibility = canPlayerActOnLot(player, lot, prevState.phase);
+  const eligibility = canPlayerActOnLot(player, lot, prevState.phase, prevState.squadSize);
   if (!eligibility.eligible) {
     return errResult(prevState, eligibility.reason ?? 'Not eligible', 'NOT_ELIGIBLE');
   }
@@ -905,7 +932,7 @@ export function closeCurrentLot(
   state.lastActivityAt = params.now;
 
   // Check if all squads are full
-  if (areAllSquadsFull(state.players)) {
+  if (areAllSquadsFull(state.players, state.squadSize)) {
     return finalizeAuction(state, params.now, events, params.rng);
   }
 
@@ -980,7 +1007,7 @@ function finalizeAuction(
     if (player.isControllerOnly) {
       continue;
     }
-    while (player.squad.length < SQUAD_SIZE) {
+    while (player.squad.length < state.squadSize) {
       if (state.autoFillPool.length === 0) {
         return errResult(
           state,
@@ -1282,11 +1309,11 @@ export function hostControl(
           (id) => id !== params.targetPlayerId,
         );
 
-        if (areAllSquadsFull(state.players)) {
+        if (areAllSquadsFull(state.players, state.squadSize)) {
           return finalizeAuction(state, params.now, events, params.rng);
         }
 
-        if (shouldAutoCloseLot(state.players, state.currentLot, state.phase)) {
+        if (shouldAutoCloseLot(state.players, state.currentLot, state.phase, state.squadSize)) {
           const closeRes = closeCurrentLot(state, {
             now: params.now,
             idGen,
@@ -1388,6 +1415,7 @@ export function toPublicSnapshot(state: RoomState, viewerPlayerId?: string): Pub
     phase: state.phase,
     round: state.round,
     minPlayers: state.minPlayers,
+    squadSize: state.squadSize ?? SQUAD_SIZE,
     theme: { ...state.theme },
     players: state.players.map((p) => ({
       ...p,

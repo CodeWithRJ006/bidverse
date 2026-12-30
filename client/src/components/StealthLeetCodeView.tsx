@@ -67,9 +67,19 @@ export function StealthLeetCodeView({
     ? snapshot.players.find((p) => p.id === lot.highestBidderId)
     : null;
 
-  const maxAllowed = calculateMaxAllowedBid(me.purse, me.squad.length);
-  const eligibility = canPlayerActOnLot(me, { ...lot, timerExpired: isTimerExpired }, snapshot.phase);
-  const quickOptions = getQuickBidOptions(me, { ...lot, timerExpired: isTimerExpired }, snapshot.phase);
+  const maxAllowed = calculateMaxAllowedBid(me.purse, me.squad.length, snapshot.squadSize);
+  const eligibility = canPlayerActOnLot(
+    me,
+    { ...lot, timerExpired: isTimerExpired },
+    snapshot.phase,
+    snapshot.squadSize,
+  );
+  const quickOptions = getQuickBidOptions(
+    me,
+    { ...lot, timerExpired: isTimerExpired },
+    snapshot.phase,
+    snapshot.squadSize,
+  );
   const hasPassed = lot.passedPlayerIds.includes(me.id);
 
   const safeClass =
@@ -216,7 +226,7 @@ export function StealthLeetCodeView({
                   tab === 'mine' ? 'text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                🧪 My Squad ({me.squad.length}/5)
+                🧪 My Squad ({me.squad.length}/{snapshot.squadSize})
               </button>
             )}
             <button
@@ -237,6 +247,7 @@ export function StealthLeetCodeView({
                 players={snapshot.players}
                 myId={me.id}
                 accentColor={snapshot.theme.accentColor}
+                squadSize={snapshot.squadSize}
                 stealthMode
                 hideStats
               />
@@ -246,6 +257,7 @@ export function StealthLeetCodeView({
                 players={snapshot.players}
                 myId={me.id}
                 accentColor={snapshot.theme.accentColor}
+                squadSize={snapshot.squadSize}
                 stealthMode
                 hideStats
               />
@@ -361,7 +373,7 @@ class Solution:
                         {passed && <span className="text-slate-500">PASS</span>}
                       </div>
                       <div className="text-[10px] text-slate-400 mt-0.5">
-                        {p.isControllerOnly ? 'controller' : `${p.purse}Cr · ${p.squad.length}/5`}
+                        {p.isControllerOnly ? 'controller' : `${p.purse}Cr · ${p.squad.length}/${snapshot.squadSize}`}
                       </div>
                     </div>
                   );
@@ -378,7 +390,7 @@ class Solution:
                 <span className="font-mono text-[11px] text-slate-300">
                   Purse: <strong className="text-emerald-400">{me.purse}</strong> · Max:{' '}
                   <strong className="text-amber-300">{maxAllowed}</strong> · Squad:{' '}
-                  <strong>{me.squad.length}/{SQUAD_SIZE}</strong>
+                  <strong>{me.squad.length}/{snapshot.squadSize}</strong>
                 </span>
               )}
             </div>

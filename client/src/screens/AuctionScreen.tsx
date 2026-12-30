@@ -424,7 +424,7 @@ export function AuctionScreen({
                 : 'bg-slate-900 text-slate-300 border border-white/10 hover:bg-slate-800'
             }`}
           >
-            My Squad ({me.squad.length}/5)
+            My Squad ({me.squad.length}/{snapshot.squadSize})
           </button>
         )}
         <button
@@ -452,6 +452,7 @@ export function AuctionScreen({
           players={snapshot.players}
           myId={myId}
           accentColor={snapshot.theme.accentColor}
+          squadSize={snapshot.squadSize}
           stealthMode={isStealth}
           hideStats
         />
@@ -463,6 +464,7 @@ export function AuctionScreen({
           players={snapshot.players}
           myId={myId}
           accentColor={snapshot.theme.accentColor}
+          squadSize={snapshot.squadSize}
           stealthMode={isStealth}
           hideStats
         />
@@ -534,6 +536,7 @@ export function AuctionScreen({
                 me={me}
                 lot={{ ...lot, timerExpired: isTimerExpired }}
                 phase={snapshot.phase}
+                squadSize={snapshot.squadSize}
                 pending={pending}
                 onBid={onBid}
                 onPass={onPass}
@@ -584,6 +587,7 @@ export function AuctionScreen({
           currentLot={lot}
           myId={myId}
           isHost={isHost}
+          squadSize={snapshot.squadSize}
           onKick={(targetId) => void onHostControl('kick', targetId)}
         />
       </div>

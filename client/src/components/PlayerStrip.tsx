@@ -5,6 +5,7 @@ interface PlayerStripProps {
   currentLot: LotState | null;
   myId: string | null;
   isHost: boolean;
+  squadSize?: number;
   onKick?: (playerId: string) => void;
 }
 
@@ -13,6 +14,7 @@ export function PlayerStrip({
   currentLot,
   myId,
   isHost,
+  squadSize = SQUAD_SIZE,
   onKick,
 }: PlayerStripProps) {
   const passedSet = new Set(currentLot?.passedPlayerIds ?? []);
@@ -62,7 +64,7 @@ export function PlayerStrip({
                 <>
                   <span className="text-emerald-400 font-semibold">{p.purse} Cr</span>
                   <span>
-                    {p.squad.length}/{SQUAD_SIZE}
+                    {p.squad.length}/{squadSize}
                   </span>
                 </>
               )}

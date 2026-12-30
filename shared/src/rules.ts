@@ -21,19 +21,23 @@ export function getBasePriceForTier(tier: Tier): number {
   return TIER_BASE_PRICE[tier];
 }
 
-export function calculatePoolSize(playerCount: number): number {
-  return Math.max(MIN_POOL_FLOOR, playerCount * POOL_PER_PLAYER);
+export function calculatePoolSize(
+  playerCount: number,
+  squadSize = SQUAD_SIZE,
+): number {
+  return Math.max(MIN_POOL_FLOOR, playerCount * Math.max(POOL_PER_PLAYER, squadSize + 2));
 }
 
 /**
  * Maximum allowed bid = purse - 10 * (slots still needed - 1).
- * Guarantees every player can always finish 5 characters.
+ * Guarantees every player can always finish `squadSize` characters.
  */
 export function calculateMaxAllowedBid(
   purse: number,
   currentSquadSize: number,
+  squadSize = SQUAD_SIZE,
 ): number {
-  const slotsNeeded = SQUAD_SIZE - currentSquadSize;
+  const slotsNeeded = squadSize - currentSquadSize;
   if (slotsNeeded <= 0) {
     return 0;
   }
@@ -66,8 +70,9 @@ export function canPlayerActOnLot(
   player: Pick<Player, 'id' | 'connected' | 'purse' | 'squad' | 'isControllerOnly'>,
   lot: Pick<LotState, 'currentBid' | 'character' | 'round' | 'highestBidderId' | 'timerExpired'>,
   phase: RoomPhase,
+  squadSize = SQUAD_SIZE,
 ): EligibilityResult {
-  const maxAllowedBid = calculateMaxAllowedBid(player.purse, player.squad.length);
+  const maxAllowedBid = calculateMaxAllowedBid(player.purse, player.squad.length, squadSize);
   const minNextBid = getMinNextBid(lot);
 
   if (player.isControllerOnly) {
@@ -115,10 +120,10 @@ export function canPlayerActOnLot(
     };
   }
 
-  if (player.squad.length >= SQUAD_SIZE) {
+  if (player.squad.length >= squadSize) {
     return {
       eligible: false,
-      reason: 'Squad is already full (5/5)',
+      reason: `Squad is already full (${squadSize}/${squadSize})`,
       maxAllowedBid,
       minNextBid,
     };
@@ -168,8 +173,9 @@ export function getQuickBidOptions(
   player: Pick<Player, 'id' | 'connected' | 'purse' | 'squad' | 'isControllerOnly'>,
   lot: Pick<LotState, 'currentBid' | 'character' | 'round' | 'highestBidderId' | 'timerExpired'>,
   phase: RoomPhase,
+  squadSize = SQUAD_SIZE,
 ): QuickBidOption[] {
-  const eligibility = canPlayerActOnLot(player, lot, phase);
+  const eligibility = canPlayerActOnLot(player, lot, phase, squadSize);
 
   if (lot.currentBid === 0) {
     const baseAmount = eligibility.minNextBid;
@@ -224,6 +230,7 @@ export function shouldAutoCloseLot(
   players: readonly Player[],
   lot: LotState,
   phase: RoomPhase,
+  squadSize = SQUAD_SIZE,
 ): boolean {
   if (phase !== 'AUCTION') {
     return false;
@@ -237,7 +244,7 @@ export function shouldAutoCloseLot(
     if (player.id === lot.highestBidderId) {
       continue;
     }
-    const { eligible } = canPlayerActOnLot(player, lot, phase);
+    const { eligible } = canPlayerActOnLot(player, lot, phase, squadSize);
     if (eligible && !passedSet.has(player.id)) {
       return false;
     }

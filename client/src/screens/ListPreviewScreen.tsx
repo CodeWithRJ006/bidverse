@@ -30,7 +30,8 @@ export function ListPreviewScreen({
 }: ListPreviewScreenProps) {
   const me = snapshot.players.find((p) => p.id === myId);
   const isHost = Boolean(me?.isHost);
-  const requiredPool = calculatePoolSize(snapshot.players.length);
+  const biddingCount = snapshot.players.filter((p) => !p.isControllerOnly).length;
+  const requiredPool = calculatePoolSize(biddingCount, snapshot.squadSize);
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [newRating, setNewRating] = useState(80);

@@ -12,6 +12,7 @@ interface LobbyScreenProps {
   myId: string;
   pending: boolean;
   error: string | null;
+  onSetSquadSize: (squadSize: number) => Promise<void>;
   onSelectTheme: (themeId: ThemeId, customTopic?: string) => Promise<void>;
   onGenerateList: (customTopic?: string) => Promise<void>;
   onOpenManualList: () => Promise<void>;
@@ -25,6 +26,7 @@ export function LobbyScreen({
   myId,
   pending,
   error,
+  onSetSquadSize,
   onSelectTheme,
   onGenerateList,
   onOpenManualList,
@@ -36,7 +38,8 @@ export function LobbyScreen({
   const [copied, setCopied] = useState(false);
 
   const inviteUrl = `${window.location.origin}/?room=${snapshot.code}`;
-  const requiredPool = calculatePoolSize(snapshot.players.length);
+  const biddingCount = snapshot.players.filter((p) => !p.isControllerOnly).length;
+  const requiredPool = calculatePoolSize(biddingCount, snapshot.squadSize);
 
   const copyInvite = async () => {
     try {
@@ -123,6 +126,54 @@ export function LobbyScreen({
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Squad Size Selector */}
+      <div className="rounded-2xl border border-white/10 bg-slate-900/80 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-bold uppercase tracking-wider text-slate-300">
+            Squad Slots Per Player
+          </h3>
+          <p className="text-xs text-slate-400 mt-0.5">
+            {isHost
+              ? 'Choose how many characters each player can draft (e.g. 5 for MCU, 8 or 12 for Cricket).'
+              : `Each player will draft ${snapshot.squadSize} characters.`}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[3, 5, 8, 11, 12].map((size) => (
+            <button
+              key={size}
+              type="button"
+              disabled={!isHost || pending}
+              onClick={() => void onSetSquadSize(size)}
+              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer disabled:cursor-default ${
+                snapshot.squadSize === size
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'border border-white/10 bg-slate-950 text-slate-300 hover:bg-slate-800'
+              }`}
+            >
+              {size}
+            </button>
+          ))}
+          {isHost && (
+            <input
+              type="number"
+              min={1}
+              max={15}
+              aria-label="Custom squad size"
+              value={snapshot.squadSize}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                if (v >= 1 && v <= 15) {
+                  void onSetSquadSize(v);
+                }
+              }}
+              className="w-16 rounded-xl border border-white/10 bg-slate-950 px-2.5 py-1.5 text-center text-xs font-bold text-white"
+            />
+          )}
         </div>
       </div>
 

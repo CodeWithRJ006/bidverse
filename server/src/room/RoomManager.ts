@@ -37,6 +37,7 @@ import {
   restoreRedisSnapshot,
   selectTheme,
   serializeRedisSnapshot,
+  setSquadSize,
   startAuction,
   updatePool,
   voteBestSquad,
@@ -305,6 +306,25 @@ export class RoomManager {
     });
   }
 
+  async setSquadSize(params: {
+    code: string;
+    actorId: string;
+    squadSize: number;
+  }): Promise<EngineResult> {
+    const code = params.code.toUpperCase();
+    return this.queue.enqueue(code, () => {
+      const room = this.rooms.get(code);
+      if (!room) throw new Error('Room not found');
+      const res = setSquadSize(room, {
+        actorId: params.actorId,
+        squadSize: params.squadSize,
+        now: Date.now(),
+      });
+      this.syncTimersAndEmit(code, res);
+      return res;
+    });
+  }
+
   async selectTheme(params: {
     code: string;
     actorId: string;
@@ -393,18 +413,20 @@ export class RoomManager {
     return this.queue.enqueue(code, () => {
       const room = this.rooms.get(code);
       if (!room) throw new Error('Room not found');
-      const required = calculatePoolSize(room.players.length);
-      const pack = paceAndShufflePool(getBuiltInPack(room.theme.id));
-      const selected = pack.slice(0, required);
+      const biddingCount = room.players.filter((p) => !p.isControllerOnly).length;
+      const fullPack = paceAndShufflePool(getBuiltInPack(room.theme.id));
+      const desired = calculatePoolSize(biddingCount, room.squadSize);
+      const selected = fullPack.slice(0, Math.min(fullPack.length, desired));
+      const minNeeded = Math.max(50, biddingCount * room.squadSize);
       const result: ListGenerationResult =
-        selected.length >= required
+        selected.length >= minNeeded
           ? { status: 'OK', characters: selected }
           : {
               status: 'INSUFFICIENT_ENTRIES',
               foundCount: selected.length,
-              requiredCount: required,
+              requiredCount: minNeeded,
               characters: selected,
-              message: `Only found ${selected.length} entries; need ${required}.`,
+              message: `Only found ${selected.length} entries; need ${minNeeded}.`,
             };
       const res = applyGeneratedList(room, {
         actorId: params.actorId,

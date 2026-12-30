@@ -1,5 +1,6 @@
 import type { PublicRoomSnapshot, ThemeId } from '@bidverse/shared';
 import { useEffect, useState } from 'react';
+import { ChatWidget } from './components/ChatWidget';
 import { useRoom } from './hooks/useRoom';
 import {
   getOrCreateSessionToken,
@@ -22,6 +23,7 @@ export function App() {
     clockOffsetMs,
     closedBanner,
     reactions,
+    chatMessages,
     takenOverMsg,
     kickedMsg,
     errorMsg,
@@ -184,6 +186,7 @@ export function App() {
           myId={playerId}
           pending={pending}
           error={errorMsg}
+          onSetSquadSize={(squadSize) => runAction('room:setSquadSize', { squadSize })}
           onSelectTheme={async (themeId: ThemeId, customTopic?: string) => {
             await runAction('room:selectTheme', { themeId, customTopic });
           }}
@@ -252,6 +255,17 @@ export function App() {
           }
           onSendReaction={(emoji) => {
             getSocket().emit('reaction:send', { emoji });
+          }}
+        />
+      )}
+
+      {snapshot && playerId && (
+        <ChatWidget
+          messages={chatMessages}
+          myId={playerId}
+          stealthMode={Boolean(snapshot.stealthMode)}
+          onSend={(text) => {
+            getSocket().emit('chat:send', { text });
           }}
         />
       )}

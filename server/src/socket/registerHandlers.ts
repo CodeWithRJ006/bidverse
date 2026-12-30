@@ -1,6 +1,7 @@
 import {
   BackInSchema,
   BidSchema,
+  ChatMessageSchema,
   CreateRoomSchema,
   HostControlSchema,
   JoinRoomSchema,
@@ -8,10 +9,12 @@ import {
   ReactionSchema,
   ReconnectRoomSchema,
   SelectThemeSchema,
+  SetSquadSizeSchema,
   UpdatePoolSchema,
   VoteBestSquadSchema,
   type RoomState,
 } from '@bidverse/shared';
+import crypto from 'node:crypto';
 import type { Server, Socket } from 'socket.io';
 import type { z } from 'zod';
 import { toPublicSnapshot, type EngineEvent } from '../engine/AuctionEngine.js';
@@ -304,6 +307,21 @@ export function registerSocketHandlers(
       }
     });
 
+    socket.on('room:setSquadSize', async (rawPayload: unknown, ack?: unknown) => {
+      try {
+        const { code, playerId } = requireRoomContext();
+        const data = parsePayload(SetSquadSizeSchema, rawPayload);
+        const res = await roomManager.setSquadSize({
+          code,
+          actorId: playerId,
+          squadSize: data.squadSize,
+        });
+        safeAck(ack, res.ok ? { ok: true } : { ok: false, error: res.error, errorCode: res.errorCode });
+      } catch (err) {
+        safeAck(ack, { ok: false, error: err instanceof Error ? err.message : 'Failed to set squad size' });
+      }
+    });
+
     socket.on('room:selectTheme', async (rawPayload: unknown, ack?: unknown) => {
       try {
         const { code, playerId } = requireRoomContext();
@@ -471,6 +489,31 @@ export function registerSocketHandlers(
         safeAck(ack, { ok: false, error: err instanceof Error ? err.message : 'Rematch failed' });
       }
     });
+
+    socket.on(
+      'chat:send',
+      withHandler(ChatMessageSchema, (data) => {
+        const { code, playerId } = requireRoomContext();
+        const limit = rateLimiter.check(`chat:${playerId}`, {
+          windowMs: 5_000,
+          maxRequests: 15,
+        });
+        if (!limit.allowed) {
+          throw new Error('Chat rate limit exceeded');
+        }
+        const room = roomManager.getRoom(code);
+        const player = room?.players.find((p) => p.id === playerId);
+        if (!player) throw new Error('Player not found');
+        io.to(code).emit('chat:broadcast', {
+          id: crypto.randomUUID(),
+          playerId,
+          nickname: player.nickname,
+          avatar: player.avatar,
+          text: data.text,
+          timestamp: Date.now(),
+        });
+      }),
+    );
 
     socket.on(
       'reaction:send',
