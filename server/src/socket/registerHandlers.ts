@@ -115,9 +115,21 @@ export function broadcastRoomEvents(
       case 'AUCTION_FINISHED':
         io.to(roomCode).emit('auction:finished', { serverTime });
         break;
-      case 'ROOM_UPDATED':
-        io.to(roomCode).emit('room:snapshot', { snapshot, serverTime });
+      case 'ROOM_UPDATED': {
+        const roomSockets = io.sockets.adapter.rooms.get(roomCode);
+        if (roomSockets) {
+          for (const socketId of roomSockets) {
+            const targetSocket = io.sockets.sockets.get(socketId);
+            if (!targetSocket) continue;
+            const viewerId = targetSocket.data.playerId as string | undefined;
+            targetSocket.emit('room:snapshot', {
+              snapshot: toPublicSnapshot(state, viewerId),
+              serverTime,
+            });
+          }
+        }
         break;
+      }
     }
   }
 }
@@ -180,7 +192,7 @@ export function registerSocketHandlers(
         socket.data.playerId = playerId;
         await socket.join(state.code);
 
-        const snapshot = toPublicSnapshot(state);
+        const snapshot = toPublicSnapshot(state, playerId);
         safeAck(ack, {
           ok: true,
           data: {
@@ -234,7 +246,7 @@ export function registerSocketHandlers(
           data: {
             code: res.state.code,
             playerId,
-            snapshot: toPublicSnapshot(res.state),
+            snapshot: toPublicSnapshot(res.state, playerId),
             serverTime: Date.now(),
           },
         });
@@ -280,7 +292,7 @@ export function registerSocketHandlers(
           data: {
             code: res.state.code,
             playerId,
-            snapshot: toPublicSnapshot(res.state),
+            snapshot: toPublicSnapshot(res.state, playerId),
             serverTime: Date.now(),
           },
         });
@@ -319,7 +331,7 @@ export function registerSocketHandlers(
         safeAck(
           ack,
           res.ok
-            ? { ok: true, data: { snapshot: toPublicSnapshot(res.state) } }
+            ? { ok: true, data: { snapshot: toPublicSnapshot(res.state, playerId) } }
             : { ok: false, error: res.error, errorCode: res.errorCode, data: res.data },
         );
       } catch (err) {

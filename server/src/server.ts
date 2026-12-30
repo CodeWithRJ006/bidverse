@@ -1,9 +1,12 @@
+import type { ThemeId } from '@bidverse/shared';
 import express from 'express';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
+import { getAiBudgetStatus } from './ai/geminiGenerator.js';
+import { resolveCharacterImage } from './images/imageResolver.js';
 import { RoomManager, type RoomManagerOptions } from './room/RoomManager.js';
 import { RateLimiter } from './socket/rateLimiter.js';
 import {
@@ -51,7 +54,24 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
       ok: true,
       uptime: process.uptime(),
       rooms: roomManager.getRoomCount(),
+      aiBudget: getAiBudgetStatus(),
     });
+  });
+
+  app.get('/api/character-image', async (req, res) => {
+    const name = typeof req.query.name === 'string' ? req.query.name.trim() : '';
+    const theme = typeof req.query.theme === 'string' ? (req.query.theme as ThemeId) : undefined;
+    if (!name) {
+      res.status(400).end();
+      return;
+    }
+    const url = await resolveCharacterImage(name, theme);
+    if (!url) {
+      res.status(404).end();
+      return;
+    }
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.redirect(302, url);
   });
 
   registerSocketHandlers(io, roomManager, rateLimiter, options.rateLimits ?? DEFAULT_RATE_LIMITS);

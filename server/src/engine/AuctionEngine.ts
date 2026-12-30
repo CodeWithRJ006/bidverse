@@ -123,6 +123,50 @@ function areAllSquadsFull(players: readonly Player[]): boolean {
   return bidders.length > 0 && bidders.every((p) => p.squad.length >= SQUAD_SIZE);
 }
 
+function shuffleArray<T>(items: readonly T[], rng: Rng): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = arr[i]!;
+    arr[i] = arr[j]!;
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
+/**
+ * Mixes all characters unpredictably while pacing S-tier (OP / OG) characters
+ * into the middle window (~25% to ~75%) of the auction queue.
+ */
+export function paceAndShufflePool(
+  characters: readonly Character[],
+  rng: Rng = defaultRng,
+): Character[] {
+  if (characters.length <= 4) {
+    return shuffleArray(characters, rng);
+  }
+  const sTier = shuffleArray(
+    characters.filter((c) => c.tier === 'S'),
+    rng,
+  );
+  const others = shuffleArray(
+    characters.filter((c) => c.tier !== 'S'),
+    rng,
+  );
+
+  const total = characters.length;
+  const frontCount = Math.min(others.length, Math.floor(total * 0.25));
+  const front = others.slice(0, frontCount);
+  const restOthers = others.slice(frontCount);
+
+  // Interleave S-tier with the middle slice of non-S characters
+  const backCount = Math.min(restOthers.length, Math.floor(total * 0.22));
+  const middleOthers = restOthers.slice(0, restOthers.length - backCount);
+  const back = restOthers.slice(restOthers.length - backCount);
+  const middle = shuffleArray([...sTier, ...middleOthers], rng);
+
+  return [...front, ...middle, ...back];
+}
 function dedupeCharacters(characters: readonly Character[]): Character[] {
   const seen = new Set<string>();
   const result: Character[] = [];
@@ -536,7 +580,7 @@ export function startAuction(
   const idGen = params.idGen ?? defaultIdGen;
   state.phase = 'AUCTION';
   state.round = 1;
-  state.roundQueue = state.pool.map((c) => ({ ...c }));
+  state.roundQueue = paceAndShufflePool(state.pool);
   state.unsoldQueue = [];
   state.autoFillPool = [];
   state.totalLotsInCurrentRound = state.roundQueue.length;
@@ -1308,8 +1352,14 @@ export function rematch(
 
 /**
  * Rule 6: Never send session tokens (or private connection maps) to clients.
+ * Also hides upcoming pool/queues from non-host players so they never know what comes next.
  */
-export function toPublicSnapshot(state: RoomState): PublicRoomSnapshot {
+export function toPublicSnapshot(state: RoomState, viewerPlayerId?: string): PublicRoomSnapshot {
+  const viewer = viewerPlayerId
+    ? state.players.find((p) => p.id === viewerPlayerId)
+    : undefined;
+  const canSeeQueues = viewer ? viewer.isHost : true;
+
   return {
     code: state.code,
     phase: state.phase,
@@ -1320,9 +1370,10 @@ export function toPublicSnapshot(state: RoomState): PublicRoomSnapshot {
       ...p,
       squad: p.squad.map((s) => ({ ...s })),
     })),
-    pool: state.pool.map((c) => ({ ...c })),
-    roundQueue: state.roundQueue.map((c) => ({ ...c })),
-    unsoldQueue: state.unsoldQueue.map((c) => ({ ...c })),
+    pool: canSeeQueues ? state.pool.map((c) => ({ ...c })) : [],
+    poolCount: state.pool.length,
+    roundQueue: canSeeQueues ? state.roundQueue.map((c) => ({ ...c })) : [],
+    unsoldQueue: canSeeQueues ? state.unsoldQueue.map((c) => ({ ...c })) : [],
     unsoldCount: state.unsoldQueue.length,
     autoFillCount: state.autoFillPool.length,
     currentLot: state.currentLot ? structuredClone(state.currentLot) : null,

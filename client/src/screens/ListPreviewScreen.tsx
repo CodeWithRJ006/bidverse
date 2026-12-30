@@ -113,7 +113,7 @@ export function ListPreviewScreen({
             Room {snapshot.code} · List Preview
           </div>
           <h2 className="text-xl font-bold text-white mt-0.5">
-            {snapshot.pool.length} Characters Ready
+            {snapshot.poolCount ?? snapshot.pool.length} Characters Ready
           </h2>
           <p className="text-xs text-slate-400">
             Need at least {requiredPool} for {snapshot.players.length} players (minimum {snapshot.minPlayers} players).
@@ -250,7 +250,18 @@ export function ListPreviewScreen({
         </form>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[60vh] overflow-y-auto pr-1">
+      {!isHost ? (
+        <div className="rounded-2xl border border-amber-400/25 bg-slate-900/80 p-8 text-center space-y-2">
+          <div className="text-3xl">🔒</div>
+          <h3 className="text-base font-bold text-white">
+            Secret Auction Pool Locked ({snapshot.poolCount ?? 50} Characters)
+          </h3>
+          <p className="text-xs text-slate-400 max-w-md mx-auto">
+            The Host is reviewing the pool. Characters are shuffled with OP &amp; OG legends paced for surprises — you won&apos;t know who is next until they hit the stage!
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[60vh] overflow-y-auto pr-1">
         {snapshot.pool.map((ch) => {
           const style = TIER_STYLES[ch.tier];
           const isEditing = editingId === ch.id;
@@ -331,7 +342,8 @@ export function ListPreviewScreen({
             </div>
           );
         })}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -92,8 +92,21 @@ export function AuctionScreen({
     ...(snapshot.unsoldQueue ?? []).map((c) => ({ ...c, source: 'Unsold Repeat' as const })),
   ];
 
+  const TIER_AMBIENT: Record<Tier, string> = {
+    S: 'rgba(251, 191, 36, 0.16)',
+    A: 'rgba(167, 139, 250, 0.14)',
+    B: 'rgba(56, 189, 248, 0.12)',
+    C: 'rgba(52, 211, 153, 0.12)',
+  };
+  const ambientTierGlow = lot ? TIER_AMBIENT[lot.character.tier] : 'rgba(251, 191, 36, 0.08)';
+
   return (
-    <div className="mx-auto max-w-6xl px-3 sm:px-4 py-4 space-y-4 pb-16">
+    <div
+      className="relative mx-auto max-w-6xl px-3 sm:px-4 py-4 space-y-4 pb-16"
+      style={{
+        backgroundImage: `radial-gradient(circle at 50% 0%, ${ambientTierGlow}, transparent 55%), radial-gradient(circle at 85% 20%, ${snapshot.theme.accentColor}22, transparent 45%)`,
+      }}
+    >
       <SoldOverlay banner={closedBanner} />
 
       {/* Top broadcast bar */}
@@ -273,6 +286,7 @@ export function AuctionScreen({
             <CharacterCard
               character={lot.character}
               accentColor={snapshot.theme.accentColor}
+              themeId={snapshot.theme.id}
             />
 
             {/* Current Bid & Countdown */}

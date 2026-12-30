@@ -16,6 +16,7 @@ import {
   disconnectPlayer,
   hostControl,
   joinRoom,
+  paceAndShufflePool,
   passLot,
   placeBid,
   reconnectPlayer,
@@ -678,5 +679,26 @@ describe('AuctionEngine & Rules', () => {
     expect(state.players.find((p) => p.id === 'b1')?.squad).toHaveLength(5);
     expect(state.players.find((p) => p.id === 'b2')?.squad).toHaveLength(5);
     expect(state.winnerSummary?.winners.every((w) => !w.isControllerOnly)).toBe(true);
+  });
+
+  it('paces S-tier OP characters into the middle and hides queues from non-host players', () => {
+    const mixed = [
+      ...makeChars(10, 'S'),
+      ...makeChars(40, 'C').map((c, i) => ({ ...c, id: `c-${i}`, name: `C-Char ${i}` })),
+    ];
+    const paced = paceAndShufflePool(mixed);
+    expect(paced).toHaveLength(50);
+    // First 12 slots (25% of 50) should not be S-tier
+    const frontS = paced.slice(0, 12).filter((c) => c.tier === 'S');
+    expect(frontS).toHaveLength(0);
+
+    const state = setupStartedRoom(5, 50);
+    const hostView = toPublicSnapshot(state, 'p1');
+    const playerView = toPublicSnapshot(state, 'p2');
+    expect(hostView.pool).toHaveLength(50);
+    expect(hostView.roundQueue!.length).toBeGreaterThan(0);
+    expect(playerView.pool).toHaveLength(0);
+    expect(playerView.roundQueue).toHaveLength(0);
+    expect(playerView.poolCount).toBe(50);
   });
 });

@@ -1,6 +1,6 @@
 import { MAX_AI_GENERATIONS_PER_ROOM } from '@bidverse/shared';
-import { describe, expect, it } from 'vitest';
-import { generateCustomList } from '../ai/geminiGenerator.js';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { generateCustomList, resetAiBudgetForTests } from '../ai/geminiGenerator.js';
 import { RoomManager } from '../room/RoomManager.js';
 
 function makeGeminiSuccessResponse(items: Array<{ name: string; description: string; rating: number; tier: 'S' | 'A' | 'B' | 'C'; emoji?: string }>) {
@@ -19,6 +19,9 @@ function makeGeminiSuccessResponse(items: Array<{ name: string; description: str
 }
 
 describe('Gemini List Generator & Room Safety', () => {
+  beforeEach(() => {
+    resetAiBudgetForTests();
+  });
   it('returns friendly error when no API key is set', async () => {
     const prev = process.env.GEMINI_API_KEY;
     delete process.env.GEMINI_API_KEY;
@@ -110,7 +113,41 @@ describe('Gemini List Generator & Room Safety', () => {
     if (!res.ok) {
       expect(res.code).toBe('AI_INVALID_RESPONSE');
     }
-    expect(calls).toBe(3);
+    expect(calls).toBe(3); // 1 initial + 2 retries
+  });
+
+  it('stops all AI calls immediately on 404/429 over-usage to protect free tier', async () => {
+    let calls = 0;
+    const fake404Fetch: typeof fetch = async () => {
+      calls++;
+      return new Response(JSON.stringify({ error: { code: 404, message: 'Over-usage' } }), {
+        status: 404,
+      });
+    };
+
+    const first = await generateCustomList({
+      topic: 'Chess Champions',
+      requiredCount: 50,
+      apiKey: 'test-key',
+      fetchFn: fake404Fetch,
+    });
+    expect(first.ok).toBe(false);
+    if (!first.ok) {
+      expect(first.code).toBe('AI_BUDGET_STOPPED');
+    }
+
+    // Subsequent call must be blocked immediately without hitting fetch again
+    const second = await generateCustomList({
+      topic: 'Chess Champions',
+      requiredCount: 50,
+      apiKey: 'test-key',
+      fetchFn: fake404Fetch,
+    });
+    expect(second.ok).toBe(false);
+    if (!second.ok) {
+      expect(second.code).toBe('AI_BUDGET_STOPPED');
+    }
+    expect(calls).toBe(1);
   });
 
   it('never invents names when too few real entries are returned and reports exact foundCount', async () => {

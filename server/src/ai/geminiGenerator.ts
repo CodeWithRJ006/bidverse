@@ -38,11 +38,57 @@ export type GeminiGeneratorOutcome =
       code:
         | 'TOPIC_BLOCKED'
         | 'API_KEY_MISSING'
+        | 'AI_BUDGET_STOPPED'
         | 'AI_TIMEOUT'
         | 'AI_REQUEST_FAILED'
         | 'AI_INVALID_RESPONSE';
       error: string;
     };
+
+// Daily free-tier budget tracker (resets at UTC midnight)
+let budgetDay = new Date().toISOString().slice(0, 10);
+let dailyRequestsUsed = 0;
+let freeTierPaused = false;
+let pausedReason = '';
+
+function getDailyLimit(): number {
+  const envVal = Number(process.env.AI_DAILY_LIMIT ?? 20);
+  return Number.isFinite(envVal) && envVal > 0 ? Math.floor(envVal) : 20;
+}
+
+function syncBudgetDay(): void {
+  const today = new Date().toISOString().slice(0, 10);
+  if (today !== budgetDay) {
+    budgetDay = today;
+    dailyRequestsUsed = 0;
+    freeTierPaused = false;
+    pausedReason = '';
+  }
+}
+
+export function getAiBudgetStatus(): {
+  day: string;
+  used: number;
+  limit: number;
+  paused: boolean;
+  reason: string;
+} {
+  syncBudgetDay();
+  return {
+    day: budgetDay,
+    used: dailyRequestsUsed,
+    limit: getDailyLimit(),
+    paused: freeTierPaused,
+    reason: pausedReason,
+  };
+}
+
+export function resetAiBudgetForTests(): void {
+  budgetDay = new Date().toISOString().slice(0, 10);
+  dailyRequestsUsed = 0;
+  freeTierPaused = false;
+  pausedReason = '';
+}
 
 function buildPrompt(topic: string, count: number, excludeNames: string[]): string {
   const excludeClause =
@@ -119,9 +165,23 @@ export async function generateCustomList(
     };
   }
 
+  syncBudgetDay();
+  const dailyLimit = getDailyLimit();
+  if (freeTierPaused || dailyRequestsUsed >= dailyLimit) {
+    freeTierPaused = true;
+    if (!pausedReason) {
+      pausedReason = `Free-tier AI budget limit reached (${dailyRequestsUsed}/${dailyLimit} requests today). API paused to prevent paid charges.`;
+    }
+    return {
+      ok: false,
+      code: 'AI_BUDGET_STOPPED',
+      error: `${pausedReason} Choose a built-in pack or click "Build List Manually".`,
+    };
+  }
+
   const model = (options.model ?? process.env.GEMINI_MODEL ?? 'gemini-3.5-flash-lite').trim();
   const timeoutMs = options.timeoutMs ?? 25_000;
-  const maxRetries = options.maxRetries ?? 2;
+  const maxRetries = options.maxRetries ?? 1;
   const fetchFn = options.fetchFn ?? fetch;
 
   const collected: Character[] = [];
@@ -141,6 +201,15 @@ export async function generateCustomList(
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
+      syncBudgetDay();
+      if (freeTierPaused || dailyRequestsUsed >= getDailyLimit()) {
+        freeTierPaused = true;
+        pausedReason = `Free-tier AI budget limit reached (${dailyRequestsUsed}/${getDailyLimit()}). API paused to prevent paid charges.`;
+        clearTimeout(timer);
+        return { ok: false, code: 'AI_BUDGET_STOPPED', error: pausedReason };
+      }
+      dailyRequestsUsed += 1;
+
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         model,
       )}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -167,16 +236,29 @@ export async function generateCustomList(
           generationConfig: {
             responseMimeType: 'application/json',
             temperature: 0.4,
+            maxOutputTokens: 2048,
           },
         }),
       });
 
       if (!response.ok) {
+        if (response.status === 429 || response.status === 402 || response.status === 404) {
+          freeTierPaused = true;
+          pausedReason =
+            response.status === 404
+              ? 'Free-tier API returned 404 (quota/model over-usage) — API stopped to protect your free trial.'
+              : 'Free-tier API quota reached (429/402) — API stopped until your free trial resets so you are never billed.';
+          clearTimeout(timer);
+          return {
+            ok: false,
+            code: 'AI_BUDGET_STOPPED',
+            error: `${pausedReason} Please use a built-in pack or Build List Manually.`,
+          };
+        }
         lastErrorCode = 'AI_REQUEST_FAILED';
         if (response.status === 401 || response.status === 403) {
           lastErrorMessage =
             'Gemini API rejected the configured key. Please choose a built-in pack or enter a list by hand.';
-          // No point retrying an auth failure
           clearTimeout(timer);
           return { ok: false, code: lastErrorCode, error: lastErrorMessage };
         }

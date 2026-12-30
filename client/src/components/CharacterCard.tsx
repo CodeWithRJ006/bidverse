@@ -1,16 +1,34 @@
-import type { Character } from '@bidverse/shared';
+import type { Character, ThemeId } from '@bidverse/shared';
 import { motion } from 'framer-motion';
+import { useEffect, useState } from 'react';
 import { TIER_STYLES } from '../lib/themes';
 import { CharacterArtwork } from './CharacterArtwork';
 
 interface CharacterCardProps {
   character: Character;
   accentColor: string;
+  themeId?: ThemeId;
   compact?: boolean;
 }
 
-export function CharacterCard({ character, accentColor, compact = false }: CharacterCardProps) {
+export function CharacterCard({
+  character,
+  accentColor,
+  themeId,
+  compact = false,
+}: CharacterCardProps) {
   const tierStyle = TIER_STYLES[character.tier];
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [character.id, character.name, themeId]);
+
+  const imgSrc =
+    character.imageUrl ??
+    `/api/character-image?name=${encodeURIComponent(character.name)}${
+      themeId ? `&theme=${encodeURIComponent(themeId)}` : ''
+    }`;
 
   return (
     <motion.div
@@ -32,13 +50,31 @@ export function CharacterCard({ character, accentColor, compact = false }: Chara
 
       <div className="flex items-center justify-between gap-3.5">
         <div className="flex items-center gap-3.5 min-w-0">
-          <CharacterArtwork
-            name={character.name}
-            emoji={character.emoji}
-            tier={character.tier}
-            accentColor={accentColor}
-            compact={compact}
-          />
+          {!imgFailed ? (
+            <div
+              className={`relative shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-slate-950 ${
+                compact ? 'h-14 w-14' : 'h-24 w-24 sm:h-28 sm:w-28'
+              }`}
+            >
+              <img
+                src={imgSrc}
+                alt={character.name}
+                loading="lazy"
+                onError={() => setImgFailed(true)}
+                className="h-full w-full object-cover object-top"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
+            </div>
+          ) : (
+            <CharacterArtwork
+              name={character.name}
+              emoji={character.emoji}
+              tier={character.tier}
+              accentColor={accentColor}
+              compact={compact}
+            />
+          )}
+
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <span

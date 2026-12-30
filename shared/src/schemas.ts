@@ -49,6 +49,7 @@ export const CharacterSchema = z.object({
   tier: TierSchema,
   basePrice: z.number().int().min(10).max(50),
   emoji: z.string().trim().min(1).max(8),
+  imageUrl: z.string().url().optional(),
 });
 
 export const SquadMemberSchema = CharacterSchema.extend({

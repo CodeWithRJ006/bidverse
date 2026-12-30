@@ -21,6 +21,7 @@ export interface Character {
   tier: Tier;
   basePrice: number;
   emoji: string;
+  imageUrl?: string;
 }
 
 export interface SquadMember extends Character {
@@ -103,6 +104,7 @@ export interface PublicRoomSnapshot {
   theme: RoomTheme;
   players: Player[];
   pool: Character[];
+  poolCount?: number;
   roundQueue?: Character[];
   unsoldQueue?: Character[];
   unsoldCount: number;
