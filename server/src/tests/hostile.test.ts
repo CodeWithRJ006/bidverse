@@ -444,4 +444,35 @@ describe('Hostile Tester Scenarios', () => {
     expect(resumeRes.ok).toBe(true);
     expect(s2Server.roomManager.getRoom(code)!.phase).toBe('AUCTION');
   });
+
+  it('10. Admin analytics endpoint requires ADMIN_STATS_KEY and sets security headers', async () => {
+    const prevKey = process.env.ADMIN_STATS_KEY;
+    process.env.ADMIN_STATS_KEY = 'super-secret-admin-key-123';
+    try {
+      const { server, url } = await startTestServer();
+      serversToClose.push(server);
+
+      const unauth = await fetch(`${url}/api/analytics`);
+      expect(unauth.status).toBe(401);
+      expect(unauth.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(unauth.headers.get('x-frame-options')).toBe('DENY');
+      expect(unauth.headers.get('x-powered-by')).toBeNull();
+
+      const wrong = await fetch(`${url}/api/analytics`, {
+        headers: { 'x-admin-key': 'wrong-key' },
+      });
+      expect(wrong.status).toBe(401);
+
+      const ok = await fetch(`${url}/api/analytics`, {
+        headers: { 'x-admin-key': 'super-secret-admin-key-123' },
+      });
+      expect(ok.status).toBe(200);
+      const data = (await ok.json()) as { totalVisits: number; totalPlayHours: number };
+      expect(typeof data.totalVisits).toBe('number');
+      expect(typeof data.totalPlayHours).toBe('number');
+    } finally {
+      if (prevKey === undefined) delete process.env.ADMIN_STATS_KEY;
+      else process.env.ADMIN_STATS_KEY = prevKey;
+    }
+  });
 });

@@ -14,6 +14,7 @@ import { HomeScreen } from './screens/HomeScreen';
 import { ListPreviewScreen } from './screens/ListPreviewScreen';
 import { LobbyScreen } from './screens/LobbyScreen';
 import { ResultsScreen } from './screens/ResultsScreen';
+import { StatsScreen } from './screens/StatsScreen';
 
 export function App() {
   const {
@@ -33,10 +34,15 @@ export function App() {
   } = useRoom();
 
   const saved = getSavedProfile();
-  const [view, setView] = useState<'home' | 'create' | 'join'>(() => {
+  const [view, setView] = useState<'home' | 'create' | 'join' | 'stats'>(() => {
     const params = new URLSearchParams(window.location.search);
+    if (params.get('view') === 'stats') return 'stats';
     return params.get('room') ? 'join' : 'home';
   });
+
+  useEffect(() => {
+    void fetch('/api/analytics/visit', { method: 'POST' }).catch(() => undefined);
+  }, []);
   const [inviteCode] = useState<string>(() => {
     const params = new URLSearchParams(window.location.search);
     return (params.get('room') ?? '').toUpperCase();
@@ -152,7 +158,9 @@ export function App() {
       )}
 
       {!snapshot || !playerId ? (
-        view === 'home' ? (
+        view === 'stats' ? (
+          <StatsScreen onBack={() => setView('home')} />
+        ) : view === 'home' ? (
           <HomeScreen
             lastRoomCode={saved.roomCode}
             onCreateClick={() => {

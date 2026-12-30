@@ -38,6 +38,12 @@ async function main() {
 
   process.on('SIGTERM', () => void shutdown());
   process.on('SIGINT', () => void shutdown());
+  process.on('unhandledRejection', (reason) => {
+    console.error('Unhandled rejection (kept alive):', reason);
+  });
+  process.on('uncaughtException', (err) => {
+    console.error('Uncaught exception (kept alive):', err);
+  });
 }
 
 void main();

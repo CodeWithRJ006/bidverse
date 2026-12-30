@@ -17,6 +17,7 @@ import {
 import crypto from 'node:crypto';
 import type { Server, Socket } from 'socket.io';
 import type { z } from 'zod';
+import type { AnalyticsTracker } from '../analytics/AnalyticsTracker.js';
 import { toPublicSnapshot, type EngineEvent } from '../engine/AuctionEngine.js';
 import type { RoomManager } from '../room/RoomManager.js';
 import { RateLimiter, type RateLimitRule } from './rateLimiter.js';
@@ -142,9 +143,11 @@ export function registerSocketHandlers(
   roomManager: RoomManager,
   rateLimiter: RateLimiter,
   rateLimits: RateLimitConfig = DEFAULT_RATE_LIMITS,
+  analytics?: AnalyticsTracker,
 ): void {
   io.on('connection', (socket: Socket) => {
     const clientIp = socket.handshake.address || socket.id;
+    analytics?.recordSocketConnected(socket.id);
 
     const withHandler = <T>(
       schema: z.ZodType<T> | null,
@@ -194,6 +197,7 @@ export function registerSocketHandlers(
         socket.data.roomCode = state.code;
         socket.data.playerId = playerId;
         await socket.join(state.code);
+        analytics?.recordRoomCreated();
 
         const snapshot = toPublicSnapshot(state, playerId);
         safeAck(ack, {
@@ -398,6 +402,9 @@ export function registerSocketHandlers(
           requestId: data.requestId,
           amount: data.amount,
         });
+        if (res.ok) {
+          analytics?.recordBidPlaced();
+        }
         safeAck(ack, res.ok ? { ok: true } : { ok: false, error: res.error, errorCode: res.errorCode });
       } catch (err) {
         safeAck(ack, { ok: false, error: err instanceof Error ? err.message : 'Invalid bid' });
@@ -504,6 +511,7 @@ export function registerSocketHandlers(
         const room = roomManager.getRoom(code);
         const player = room?.players.find((p) => p.id === playerId);
         if (!player) throw new Error('Player not found');
+        analytics?.recordChatMessage();
         io.to(code).emit('chat:broadcast', {
           id: crypto.randomUUID(),
           playerId,
@@ -535,6 +543,7 @@ export function registerSocketHandlers(
     );
 
     socket.on('disconnect', () => {
+      analytics?.recordSocketDisconnected(socket.id);
       const code = socket.data.roomCode as string | undefined;
       const playerId = socket.data.playerId as string | undefined;
       if (code && playerId) {

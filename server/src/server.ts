@@ -1,4 +1,5 @@
 import type { ThemeId } from '@bidverse/shared';
+import crypto from 'node:crypto';
 import express from 'express';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -6,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server } from 'socket.io';
 import { getAiBudgetStatus } from './ai/geminiGenerator.js';
+import { AnalyticsTracker } from './analytics/AnalyticsTracker.js';
 import { resolveCharacterImage } from './images/imageResolver.js';
 import { RoomManager, type RoomManagerOptions } from './room/RoomManager.js';
 import { RateLimiter } from './socket/rateLimiter.js';
@@ -28,23 +30,38 @@ export interface AppServer {
   io: Server;
   roomManager: RoomManager;
   rateLimiter: RateLimiter;
+  analytics: AnalyticsTracker;
   close: () => Promise<void>;
 }
 
 export function createAppServer(options: AppServerOptions = {}): AppServer {
   const app = express();
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
+
   const httpServer = http.createServer(app);
   const io = new Server(httpServer, {
+    maxHttpBufferSize: 1e5,
     cors: {
       origin: options.corsOrigin ?? '*',
       methods: ['GET', 'POST'],
     },
   });
 
+  const analytics = new AnalyticsTracker();
   const rateLimiter = new RateLimiter();
   const roomManager = new RoomManager({
     ...options.roomManager,
     onRoomEvent: (code, state, events) => {
+      if (events.some((e) => e.type === 'AUCTION_FINISHED')) {
+        analytics.recordMatchCompleted();
+      }
       broadcastRoomEvents(io, code, state, events);
     },
   });
@@ -56,6 +73,43 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
       rooms: roomManager.getRoomCount(),
       aiBudget: getAiBudgetStatus(),
     });
+  });
+
+  app.get('/api/analytics', (req, res) => {
+    const expectedKey = (process.env.ADMIN_STATS_KEY ?? '').trim();
+    if (!expectedKey) {
+      res.status(503).json({ ok: false, error: 'Admin stats key not configured' });
+      return;
+    }
+    const provided =
+      (typeof req.headers['x-admin-key'] === 'string' ? req.headers['x-admin-key'] : '') ||
+      (typeof req.query.key === 'string' ? req.query.key : '');
+    const expectedBuf = Buffer.from(expectedKey);
+    const providedBuf = Buffer.from(provided.trim());
+    if (
+      expectedBuf.length !== providedBuf.length ||
+      !crypto.timingSafeEqual(expectedBuf, providedBuf)
+    ) {
+      res.status(401).json({ ok: false, error: 'Unauthorized' });
+      return;
+    }
+    res.json(analytics.getSnapshot(roomManager.getRoomCount()));
+  });
+
+  app.post('/api/analytics/visit', (req, res) => {
+    const ip =
+      (typeof req.headers['x-forwarded-for'] === 'string'
+        ? req.headers['x-forwarded-for'].split(',')[0]?.trim()
+        : undefined) ??
+      req.ip ??
+      'anon';
+    const limit = rateLimiter.check(`visit:${ip}`, { windowMs: 60_000, maxRequests: 20 });
+    if (!limit.allowed) {
+      res.status(429).json({ ok: false });
+      return;
+    }
+    analytics.recordVisit(ip);
+    res.json({ ok: true });
   });
 
   app.get('/api/character-image', async (req, res) => {
@@ -82,6 +136,12 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
   ]);
 
   app.get('/api/img-proxy', async (req, res) => {
+    const ip = req.ip ?? 'anon';
+    const limit = rateLimiter.check(`img:${ip}`, { windowMs: 60_000, maxRequests: 180 });
+    if (!limit.allowed) {
+      res.status(429).end();
+      return;
+    }
     const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
     if (!rawUrl) {
       res.status(400).end();
@@ -115,7 +175,13 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
     }
   });
 
-  registerSocketHandlers(io, roomManager, rateLimiter, options.rateLimits ?? DEFAULT_RATE_LIMITS);
+  registerSocketHandlers(
+    io,
+    roomManager,
+    rateLimiter,
+    options.rateLimits ?? DEFAULT_RATE_LIMITS,
+    analytics,
+  );
 
   // Serve built client in production / single-service mode
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -131,6 +197,14 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
     });
   }
 
+  // Express global error handler
+  app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    console.error('Express error:', err);
+    if (!res.headersSent) {
+      res.status(500).json({ ok: false, error: 'Internal server error' });
+    }
+  });
+
   const close = async () => {
     roomManager.shutdown();
     rateLimiter.clearAll();
@@ -140,5 +214,5 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
     }
   };
 
-  return { app, httpServer, io, roomManager, rateLimiter, close };
+  return { app, httpServer, io, roomManager, rateLimiter, analytics, close };
 }
