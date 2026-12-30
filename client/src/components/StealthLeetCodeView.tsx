@@ -238,6 +238,7 @@ export function StealthLeetCodeView({
                 myId={me.id}
                 accentColor={snapshot.theme.accentColor}
                 stealthMode
+                hideStats
               />
             ) : tab === 'all' ? (
               <SquadsView
@@ -246,27 +247,18 @@ export function StealthLeetCodeView({
                 myId={me.id}
                 accentColor={snapshot.theme.accentColor}
                 stealthMode
+                hideStats
               />
             ) : (
               <>
-                {/* Small yet noticeable character name & stats */}
+                {/* Small yet noticeable character name (scores/tiers hidden) */}
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-base font-bold text-white">
                       {lot.lotIndex + 1}. {lot.character.name}
                     </h2>
-                    <span
-                      className={`rounded-full bg-[#282828] px-2 py-0.5 text-[11px] font-semibold ${
-                        tierColors[lot.character.tier]
-                      }`}
-                    >
-                      Tier {lot.character.tier}
-                    </span>
-                    <span className="rounded-full bg-[#282828] px-2 py-0.5 text-[11px] text-slate-300">
-                      OVR {lot.character.rating}
-                    </span>
-                    <span className="rounded-full bg-[#282828] px-2 py-0.5 text-[11px] text-slate-400">
-                      Base {lot.character.basePrice} Cr
+                    <span className="rounded-full bg-[#282828] px-2 py-0.5 text-[11px] font-medium text-emerald-400">
+                      Active Node
                     </span>
                   </div>
                   <p className="mt-2 text-xs text-slate-300 leading-relaxed">
@@ -280,14 +272,13 @@ export function StealthLeetCodeView({
                     <span>Python3 · {safeMethod}.py</span>
                     <span>O(N log N)</span>
                   </div>
-                  <pre className="text-slate-200 whitespace-pre">{`from typing import List, Optional
+                  <pre className="text-slate-200 whitespace-pre">{`from typing import List
 from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class ${safeClass}:
-    tier: str = "${lot.character.tier}"
-    rating: int = ${lot.character.rating}
-    base_price: int = ${lot.character.basePrice}
+    node_key: str = "${safeMethod}"
+    active: bool = True
 
 class Solution:
     def ${safeMethod}(self, nums: List[int], reserve: int = 10) -> int:

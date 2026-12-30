@@ -103,14 +103,8 @@ export function AuctionScreen({
     ...(snapshot.unsoldQueue ?? []).map((c) => ({ ...c, source: 'Unsold Repeat' as const })),
   ];
 
-  const TIER_AMBIENT: Record<Tier, string> = {
-    S: 'rgba(251, 191, 36, 0.16)',
-    A: 'rgba(167, 139, 250, 0.14)',
-    B: 'rgba(56, 189, 248, 0.12)',
-    C: 'rgba(52, 211, 153, 0.12)',
-  };
   const isStealth = Boolean(snapshot.stealthMode);
-  const ambientTierGlow = lot ? TIER_AMBIENT[lot.character.tier] : 'rgba(251, 191, 36, 0.08)';
+  const ambientTierGlow = `${snapshot.theme.accentColor}26`;
 
   if (isStealth && lot) {
     return (
@@ -424,6 +418,7 @@ export function AuctionScreen({
           myId={myId}
           accentColor={snapshot.theme.accentColor}
           stealthMode={isStealth}
+          hideStats
         />
       )}
 
@@ -434,6 +429,7 @@ export function AuctionScreen({
           myId={myId}
           accentColor={snapshot.theme.accentColor}
           stealthMode={isStealth}
+          hideStats
         />
       )}
 
@@ -446,6 +442,7 @@ export function AuctionScreen({
               accentColor={snapshot.theme.accentColor}
               themeId={snapshot.theme.id}
               stealthMode={isStealth}
+              hideStats
             />
 
             {/* Current Bid & Countdown */}

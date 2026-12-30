@@ -10,6 +10,7 @@ interface CharacterCardProps {
   accentColor: string;
   themeId?: ThemeId;
   stealthMode?: boolean;
+  hideStats?: boolean;
   compact?: boolean;
 }
 
@@ -18,6 +19,7 @@ export function CharacterCard({
   accentColor,
   themeId,
   stealthMode = false,
+  hideStats = false,
   compact = false,
 }: CharacterCardProps) {
   const tierStyle = TIER_STYLES[character.tier];
@@ -39,9 +41,11 @@ export function CharacterCard({
       initial={{ opacity: 0, scale: 0.94, y: 10 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: 0.28, ease: 'easeOut' }}
-      className={`relative overflow-hidden rounded-2xl border ${tierStyle.border} ${tierStyle.glow} bg-gradient-to-br ${tierStyle.gradient} ${
-        compact ? 'p-3' : 'p-4 sm:p-5'
-      }`}
+      className={`relative overflow-hidden rounded-2xl border ${
+        hideStats
+          ? 'border-white/15 bg-gradient-to-br from-slate-900/95 via-slate-900/80 to-slate-950/95'
+          : `${tierStyle.border} ${tierStyle.glow} bg-gradient-to-br ${tierStyle.gradient}`
+      } ${compact ? 'p-3' : 'p-4 sm:p-5'}`}
       style={{
         boxShadow: 'inset 0 1px 0 0 rgba(255,255,255,0.1)',
       }}
@@ -81,16 +85,18 @@ export function CharacterCard({
           )}
 
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span
-                className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${tierStyle.badge}`}
-              >
-                {tierStyle.label}
-              </span>
-              <span className="text-xs font-medium text-slate-300">
-                Base {character.basePrice} Cr
-              </span>
-            </div>
+            {!hideStats && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${tierStyle.badge}`}
+                >
+                  {tierStyle.label}
+                </span>
+                <span className="text-xs font-medium text-slate-300">
+                  Base {character.basePrice} Cr
+                </span>
+              </div>
+            )}
             <h3
               className={`mt-1 truncate font-black tracking-tight text-white ${
                 compact ? 'text-base' : 'text-xl sm:text-2xl'
@@ -108,18 +114,20 @@ export function CharacterCard({
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-col items-end rounded-xl border border-white/10 bg-slate-950/60 px-2.5 py-1.5">
-          <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
-            OVR
-          </span>
-          <span
-            className={`font-black tabular-nums text-white ${
-              compact ? 'text-lg' : 'text-2xl sm:text-3xl'
-            }`}
-          >
-            {character.rating}
-          </span>
-        </div>
+        {!hideStats && (
+          <div className="flex shrink-0 flex-col items-end rounded-xl border border-white/10 bg-slate-950/60 px-2.5 py-1.5">
+            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+              OVR
+            </span>
+            <span
+              className={`font-black tabular-nums text-white ${
+                compact ? 'text-lg' : 'text-2xl sm:text-3xl'
+              }`}
+            >
+              {character.rating}
+            </span>
+          </div>
+        )}
       </div>
     </motion.div>
   );

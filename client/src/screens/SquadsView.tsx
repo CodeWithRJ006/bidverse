@@ -7,6 +7,7 @@ interface SquadsViewProps {
   myId: string;
   accentColor: string;
   stealthMode?: boolean;
+  hideStats?: boolean;
 }
 
 export function SquadsView({
@@ -15,6 +16,7 @@ export function SquadsView({
   myId,
   accentColor,
   stealthMode = false,
+  hideStats = false,
 }: SquadsViewProps) {
   const list =
     mode === 'mine'
@@ -45,9 +47,11 @@ export function SquadsView({
                     {player.squad.length}/{SQUAD_SIZE}
                   </strong>
                 </span>
-                <span className="text-slate-300">
-                  Rating: <strong className="text-amber-300">{totalRating}</strong>
-                </span>
+                {!hideStats && (
+                  <span className="text-slate-300">
+                    Rating: <strong className="text-amber-300">{totalRating}</strong>
+                  </span>
+                )}
                 <span className="text-slate-300">
                   Purse: <strong className="text-emerald-400">{player.purse} Cr</strong>
                 </span>
@@ -66,6 +70,7 @@ export function SquadsView({
                       character={member}
                       accentColor={accentColor}
                       stealthMode={stealthMode}
+                      hideStats={hideStats}
                       compact
                     />
                     <div className="flex items-center justify-between px-1 text-[11px] text-slate-400">
