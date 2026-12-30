@@ -46,3 +46,42 @@ export function getInitials(name: string): string {
   if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
   return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();
 }
+
+const AURA_PALETTE: Array<{ primary: string; secondary: string }> = [
+  { primary: '#ef4444', secondary: '#f59e0b' }, // Crimson & Gold
+  { primary: '#3b82f6', secondary: '#06b6d4' }, // Cobalt & Cyan
+  { primary: '#a855f7', secondary: '#ec4899' }, // Violet & Magenta
+  { primary: '#10b981', secondary: '#84cc16' }, // Emerald & Lime
+  { primary: '#f59e0b', secondary: '#eab308' }, // Solar Gold
+  { primary: '#6366f1', secondary: '#38bdf8' }, // Astral Indigo
+];
+
+export function getCharacterAuraColors(
+  name: string,
+  description: string,
+  fallbackAccent: string,
+): { primary: string; secondary: string } {
+  const text = `${name} ${description}`.toLowerCase();
+  if (/hulk|one below all|green|loki|zoro|ben 10|broccoli|piccolo/.test(text)) {
+    return { primary: '#10b981', secondary: '#22c55e' };
+  }
+  if (/iron man|scarlet|flash|spider|deadpool|luffy|fire|flame|inferno|charizard/.test(text)) {
+    return { primary: '#ef4444', secondary: '#f59e0b' };
+  }
+  if (/thor|zeus|storm|lightning|thunder|manhattan|gojo|iceman|water|poseidon/.test(text)) {
+    return { primary: '#06b6d4', secondary: '#3b82f6' };
+  }
+  if (/beyonder|one above all|presence|lucifer|tribunal|galactus|cosmic|zeno|alien x|sun|surya|apollo/.test(text)) {
+    return { primary: '#fbbf24', secondary: '#a855f7' };
+  }
+  if (/venom|knull|batman|sukuna|hela|jinwoo|shadow|dark|death|night|nyx/.test(text)) {
+    return { primary: '#7c3aed', secondary: '#e11d48' };
+  }
+
+  let h = 0;
+  for (let i = 0; i < name.length; i++) {
+    h = (h * 31 + name.charCodeAt(i)) | 0;
+  }
+  const picked = AURA_PALETTE[Math.abs(h) % AURA_PALETTE.length];
+  return picked ?? { primary: fallbackAccent, secondary: '#f59e0b' };
+}

@@ -1,7 +1,7 @@
 import type { Character, ThemeId } from '@bidverse/shared';
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
-import { TIER_STYLES } from '../lib/themes';
+import { getCharacterAuraColors, TIER_STYLES } from '../lib/themes';
 import { CharacterArtwork } from './CharacterArtwork';
 
 interface CharacterCardProps {
@@ -11,6 +11,12 @@ interface CharacterCardProps {
   stealthMode?: boolean;
   hideStats?: boolean;
   compact?: boolean;
+}
+
+function toProxiedImageUrl(rawUrl?: string): string | null {
+  if (!rawUrl) return null;
+  if (rawUrl.startsWith('/api/')) return rawUrl;
+  return `/api/img-proxy?url=${encodeURIComponent(rawUrl)}`;
 }
 
 export function CharacterCard({
@@ -29,10 +35,12 @@ export function CharacterCard({
   }, [character.id, character.name, character.imageUrl, themeId]);
 
   const imgSrc =
-    character.imageUrl ??
+    toProxiedImageUrl(character.imageUrl) ??
     `/api/character-image?name=${encodeURIComponent(character.name)}${
       themeId ? `&theme=${encodeURIComponent(themeId)}` : ''
     }`;
+
+  const aura = getCharacterAuraColors(character.name, character.description, accentColor);
 
   if (compact) {
     return (
@@ -49,7 +57,7 @@ export function CharacterCard({
       >
         <div
           className="absolute inset-x-0 top-0 h-1"
-          style={{ backgroundColor: accentColor }}
+          style={{ backgroundColor: aura.primary }}
         />
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -68,7 +76,7 @@ export function CharacterCard({
                 name={character.name}
                 emoji={character.emoji}
                 tier={character.tier}
-                accentColor={accentColor}
+                accentColor={aura.primary}
                 compact
               />
             )}
@@ -107,38 +115,44 @@ export function CharacterCard({
   return (
     <motion.div
       key={character.id}
-      initial={{ opacity: 0, scale: 0.93, y: 14 }}
+      initial={{ opacity: 0, scale: 0.92, y: 16 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: 'easeOut' }}
+      transition={{ duration: 0.38, ease: 'easeOut' }}
       className={`relative overflow-hidden rounded-3xl border backdrop-blur-md ${
         hideStats
-          ? 'border-white/20 bg-gradient-to-br from-slate-900/90 via-slate-950/90 to-slate-950/95'
+          ? 'border-white/20 bg-slate-950/85'
           : `${tierStyle.border} ${tierStyle.glow} bg-gradient-to-br ${tierStyle.gradient}`
       }`}
       style={{
-        boxShadow: `0 20px 60px -15px ${accentColor}55, inset 0 1px 0 0 rgba(255,255,255,0.14)`,
+        boxShadow: `0 25px 70px -15px ${aura.primary}75, 0 0 40px -12px ${aura.secondary}50, inset 0 1px 0 0 rgba(255,255,255,0.18)`,
       }}
     >
-      {/* Top animated accent beam */}
+      {/* Top animated character-aura beam */}
       <div
-        className="absolute inset-x-0 top-0 h-1.5"
+        className="absolute inset-x-0 top-0 h-1.5 z-10"
         style={{
-          background: `linear-gradient(90deg, transparent, ${accentColor}, #ffffff, ${accentColor}, transparent)`,
+          background: `linear-gradient(90deg, transparent, ${aura.primary}, #ffffff, ${aura.secondary}, transparent)`,
         }}
       />
 
-      <div className="flex flex-col sm:flex-row items-stretch">
-        {/* Large Hero Portrait Showcase */}
-        <div className="relative w-full sm:w-60 md:w-72 h-64 sm:h-72 shrink-0 overflow-hidden bg-slate-950">
+      <div className="flex flex-col sm:flex-row items-center sm:items-stretch">
+        {/* Epic 3:4 Portrait Showcase with blurred ambient backdrop + crisp uncropped foreground */}
+        <div className="relative w-full sm:w-60 md:w-64 aspect-[4/3] sm:aspect-[3/4] shrink-0 overflow-hidden bg-slate-950">
           {!imgFailed && !stealthMode ? (
             <>
               <img
                 src={imgSrc}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 h-full w-full object-cover scale-115 blur-xl opacity-45"
+              />
+              <img
+                src={imgSrc}
                 alt={character.name}
                 onError={() => setImgFailed(true)}
-                className="h-full w-full object-cover object-top transition-transform duration-700 hover:scale-105"
+                className="relative z-10 h-full w-full object-contain p-1.5 drop-shadow-[0_8px_24px_rgba(0,0,0,0.85)] transition-transform duration-700 hover:scale-105"
               />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent sm:bg-gradient-to-r sm:from-transparent sm:via-transparent sm:to-slate-950/80" />
+              <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent sm:bg-gradient-to-r sm:from-transparent sm:via-transparent sm:to-slate-950/60" />
             </>
           ) : (
             <div className="flex h-full w-full items-center justify-center p-6">
@@ -146,7 +160,7 @@ export function CharacterCard({
                 name={character.name}
                 emoji={character.emoji}
                 tier={character.tier}
-                accentColor={accentColor}
+                accentColor={aura.primary}
               />
             </div>
           )}
@@ -192,8 +206,11 @@ export function CharacterCard({
 
           <div className="mt-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-slate-400">
             <span
-              className="h-2 w-2 rounded-full animate-pulse"
-              style={{ backgroundColor: accentColor }}
+              className="h-2.5 w-2.5 rounded-full animate-pulse"
+              style={{
+                backgroundColor: aura.primary,
+                boxShadow: `0 0 12px ${aura.primary}`,
+              }}
             />
             On The Auction Block
           </div>

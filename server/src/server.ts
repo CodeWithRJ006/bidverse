@@ -71,7 +71,48 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
       return;
     }
     res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.redirect(302, url);
+    res.redirect(302, `/api/img-proxy?url=${encodeURIComponent(url)}`);
+  });
+
+  const ALLOWED_IMAGE_HOSTS = new Set([
+    'static.wikia.nocookie.net',
+    'upload.wikimedia.org',
+    'thumb.wikimedia.org',
+    's4.anilist.co',
+  ]);
+
+  app.get('/api/img-proxy', async (req, res) => {
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url.trim() : '';
+    if (!rawUrl) {
+      res.status(400).end();
+      return;
+    }
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.protocol !== 'https:' || !ALLOWED_IMAGE_HOSTS.has(parsed.hostname)) {
+        res.status(403).end();
+        return;
+      }
+      const upstream = await fetch(parsed.toString(), {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BidVerse/1.0)' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!upstream.ok) {
+        res.status(upstream.status).end();
+        return;
+      }
+      const contentType = upstream.headers.get('content-type') || 'image/jpeg';
+      if (!contentType.startsWith('image/')) {
+        res.status(415).end();
+        return;
+      }
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.send(buf);
+    } catch {
+      res.status(502).end();
+    }
   });
 
   registerSocketHandlers(io, roomManager, rateLimiter, options.rateLimits ?? DEFAULT_RATE_LIMITS);
