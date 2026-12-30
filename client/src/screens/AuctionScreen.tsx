@@ -5,6 +5,7 @@ import {
   type Tier,
 } from '@bidverse/shared';
 import {
+  Code2,
   Gavel,
   ListOrdered,
   Pause,
@@ -39,7 +40,16 @@ interface AuctionScreenProps {
   onPass: () => Promise<void>;
   onBackIn: () => Promise<void>;
   onHostControl: (
-    action: 'pause' | 'resume' | 'sell' | 'skip' | 'selectLot' | 'pushCharacter' | 'kick' | 'endGame',
+    action:
+      | 'pause'
+      | 'resume'
+      | 'sell'
+      | 'skip'
+      | 'selectLot'
+      | 'pushCharacter'
+      | 'toggleStealth'
+      | 'kick'
+      | 'endGame',
     targetPlayerId?: string,
     characterId?: string,
     character?: Character,
@@ -98,16 +108,34 @@ export function AuctionScreen({
     B: 'rgba(56, 189, 248, 0.12)',
     C: 'rgba(52, 211, 153, 0.12)',
   };
-  const ambientTierGlow = lot ? TIER_AMBIENT[lot.character.tier] : 'rgba(251, 191, 36, 0.08)';
+  const isStealth = Boolean(snapshot.stealthMode);
+  const ambientTierGlow = isStealth
+    ? 'rgba(15, 23, 42, 0.05)'
+    : lot
+      ? TIER_AMBIENT[lot.character.tier]
+      : 'rgba(251, 191, 36, 0.08)';
 
   return (
     <div
-      className="relative mx-auto max-w-6xl px-3 sm:px-4 py-4 space-y-4 pb-16"
-      style={{
-        backgroundImage: `radial-gradient(circle at 50% 0%, ${ambientTierGlow}, transparent 55%), radial-gradient(circle at 85% 20%, ${snapshot.theme.accentColor}22, transparent 45%)`,
-      }}
+      className={`relative mx-auto max-w-6xl px-3 sm:px-4 py-4 space-y-4 pb-16 ${
+        isStealth ? 'font-mono' : ''
+      }`}
+      style={
+        isStealth
+          ? undefined
+          : {
+              backgroundImage: `radial-gradient(circle at 50% 0%, ${ambientTierGlow}, transparent 55%), radial-gradient(circle at 85% 20%, ${snapshot.theme.accentColor}22, transparent 45%)`,
+            }
+      }
     >
-      <SoldOverlay banner={closedBanner} />
+      {!isStealth && <SoldOverlay banner={closedBanner} />}
+
+      {isStealth && (
+        <div className="rounded-lg border border-[#30363d] bg-[#0d1117] px-3 py-1.5 text-[11px] text-slate-400 flex items-center justify-between">
+          <span>~/workspace/bidverse/auction_solver.py — Python 3.12 (venv)</span>
+          <span className="text-emerald-400">● Ln 42, Col 18 · UTF-8</span>
+        </div>
+      )}
 
       {/* Top broadcast bar */}
       <div className="rounded-2xl border border-white/10 bg-slate-900/90 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-lg">
@@ -212,6 +240,20 @@ export function AuctionScreen({
               <ListOrdered className="h-3.5 w-3.5" />
               Pick / Custom Character ({queuedChars.length})
             </button>
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => void onHostControl('toggleStealth')}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-bold transition cursor-pointer disabled:opacity-40 ${
+                isStealth
+                  ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
+                  : 'border-white/15 bg-slate-950 text-slate-200 hover:bg-slate-800'
+              }`}
+              title="Hide character images and replace with Python code camouflage for all players"
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              {isStealth ? 'Python Camo: ON' : 'Python Camo: OFF'}
+            </button>
           </div>
         </div>
       )}
@@ -267,6 +309,7 @@ export function AuctionScreen({
           players={snapshot.players}
           myId={myId}
           accentColor={snapshot.theme.accentColor}
+          stealthMode={isStealth}
         />
       )}
 
@@ -276,6 +319,7 @@ export function AuctionScreen({
           players={snapshot.players}
           myId={myId}
           accentColor={snapshot.theme.accentColor}
+          stealthMode={isStealth}
         />
       )}
 
@@ -287,6 +331,7 @@ export function AuctionScreen({
               character={lot.character}
               accentColor={snapshot.theme.accentColor}
               themeId={snapshot.theme.id}
+              stealthMode={isStealth}
             />
 
             {/* Current Bid & Countdown */}

@@ -681,18 +681,19 @@ describe('AuctionEngine & Rules', () => {
     expect(state.winnerSummary?.winners.every((w) => !w.isControllerOnly)).toBe(true);
   });
 
-  it('paces S-tier OP characters into the middle and hides queues from non-host players', () => {
+  it('paces S-tier OP characters across start/middle/end, hides queues from non-hosts, and toggles stealthMode', () => {
     const mixed = [
       ...makeChars(10, 'S'),
       ...makeChars(40, 'C').map((c, i) => ({ ...c, id: `c-${i}`, name: `C-Char ${i}` })),
     ];
     const paced = paceAndShufflePool(mixed);
     expect(paced).toHaveLength(50);
-    // First 12 slots (25% of 50) should not be S-tier
-    const frontS = paced.slice(0, 12).filter((c) => c.tier === 'S');
-    expect(frontS).toHaveLength(0);
+    // S-tier characters appear in early, middle, and late windows
+    expect(paced.slice(0, 15).some((c) => c.tier === 'S')).toBe(true);
+    expect(paced.slice(15, 38).some((c) => c.tier === 'S')).toBe(true);
+    expect(paced.slice(38).some((c) => c.tier === 'S')).toBe(true);
 
-    const state = setupStartedRoom(5, 50);
+    let state = setupStartedRoom(5, 50);
     const hostView = toPublicSnapshot(state, 'p1');
     const playerView = toPublicSnapshot(state, 'p2');
     expect(hostView.pool).toHaveLength(50);
@@ -700,5 +701,8 @@ describe('AuctionEngine & Rules', () => {
     expect(playerView.pool).toHaveLength(0);
     expect(playerView.roundQueue).toHaveLength(0);
     expect(playerView.poolCount).toBe(50);
+
+    state = hostControl(state, { actorId: 'p1', action: 'toggleStealth', now: 12_000 }).state;
+    expect(toPublicSnapshot(state, 'p2').stealthMode).toBe(true);
   });
 });

@@ -6,9 +6,16 @@ interface SquadsViewProps {
   players: Player[];
   myId: string;
   accentColor: string;
+  stealthMode?: boolean;
 }
 
-export function SquadsView({ mode, players, myId, accentColor }: SquadsViewProps) {
+export function SquadsView({
+  mode,
+  players,
+  myId,
+  accentColor,
+  stealthMode = false,
+}: SquadsViewProps) {
   const list =
     mode === 'mine'
       ? players.filter((p) => p.id === myId)
@@ -58,6 +65,7 @@ export function SquadsView({ mode, players, myId, accentColor }: SquadsViewProps
                     <CharacterCard
                       character={member}
                       accentColor={accentColor}
+                      stealthMode={stealthMode}
                       compact
                     />
                     <div className="flex items-center justify-between px-1 text-[11px] text-slate-400">

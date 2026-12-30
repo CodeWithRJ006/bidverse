@@ -81,5 +81,12 @@
   {"id":"dc-80","name":"Captain Boomerang","description":"Trick-boomerang Rogue of Central City and Task Force X.","rating":62,"tier":"C","basePrice":10,"emoji":"🪃"},
   {"id":"dc-81","name":"Talia al Ghul","description":"Strategic heir to the League of Assassins.","rating":67,"tier":"C","basePrice":10,"emoji":"🗡️"},
   {"id":"dc-82","name":"Huntress","description":"Crossbow-wielding vigilante patrolling Gotham's streets.","rating":66,"tier":"C","basePrice":10,"emoji":"🏹"},
-  {"id":"dc-83","name":"Katana","description":"Martial artist wielding the soul-trapping Soultaker blade.","rating":67,"tier":"C","basePrice":10,"emoji":"⚔️"}
+  {"id":"dc-83","name":"Katana","description":"Martial artist wielding the soul-trapping Soultaker blade.","rating":67,"tier":"C","basePrice":10,"emoji":"⚔️"},
+  {"id":"dc-84","name":"The Presence","description":"Supreme omnipotent creator of the DC multiverse.","rating":100,"tier":"S","basePrice":50,"emoji":"✨"},
+  {"id":"dc-85","name":"Lucifer Morningstar","description":"Will-shaping archangel of the DC cosmos with near-limitless power.","rating":99,"tier":"S","basePrice":50,"emoji":"🔥"},
+  {"id":"dc-86","name":"Michael Demiurgos","description":"Wielder of the Demiurgic power shaping creation alongside Lucifer.","rating":98,"tier":"S","basePrice":50,"emoji":"⚡"},
+  {"id":"dc-87","name":"Cosmic Armor Superman","description":"Thought Robot forged to defend the entire DC multiverse.","rating":99,"tier":"S","basePrice":50,"emoji":"🤖"},
+  {"id":"dc-88","name":"Doctor Manhattan","description":"Quantum-omniscient being perceiving all time at once.","rating":98,"tier":"S","basePrice":50,"emoji":"🔵"},
+  {"id":"dc-89","name":"The Spectre","description":"Spirit of Vengeance bound to cosmic divine wrath.","rating":97,"tier":"S","basePrice":50,"emoji":"👻"},
+  {"id":"dc-90","name":"Anti-Monitor","description":"Destroyer of universes in Crisis on Infinite Earths.","rating":97,"tier":"S","basePrice":50,"emoji":"💥"}
 ]

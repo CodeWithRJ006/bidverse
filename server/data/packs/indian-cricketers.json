@@ -82,5 +82,9 @@
   {"id":"ind-81","name":"Robin Uthappa","description":"Attacking batter and 2007 World T20 bowl-out hero.","rating":66,"tier":"C","basePrice":10,"emoji":"🏏"},
   {"id":"ind-82","name":"Sreesanth","description":"Swinging pacer who took the title-clinching catch in 2007.","rating":65,"tier":"C","basePrice":10,"emoji":"🔥"},
   {"id":"ind-83","name":"Munaf Patel","description":"Accurate seam bowler who played a quiet key role in 2011.","rating":64,"tier":"C","basePrice":10,"emoji":"🎯"},
-  {"id":"ind-84","name":"Praveen Kumar","description":"Skilful swing bowler who troubled openers in England.","rating":64,"tier":"C","basePrice":10,"emoji":"🌊"}
+  {"id":"ind-84","name":"Praveen Kumar","description":"Skilful swing bowler who troubled openers in England.","rating":64,"tier":"C","basePrice":10,"emoji":"🌊"},
+  {"id":"ind-85","name":"CK Nayudu","description":"India's first Test captain and towering pre-independence hitter.","rating":90,"tier":"S","basePrice":50,"emoji":"🏛️"},
+  {"id":"ind-86","name":"Lala Amarnath","description":"Scorer of India's first-ever Test century and 1952 series-winning captain.","rating":90,"tier":"S","basePrice":50,"emoji":"👑"},
+  {"id":"ind-87","name":"Vijay Merchant","description":"Classical Bombay opener holding an extraordinary first-class average.","rating":90,"tier":"S","basePrice":50,"emoji":"🧱"},
+  {"id":"ind-88","name":"Mansoor Ali Khan Pataudi","description":"Tiger Pataudi, inspirational captain who led India's first overseas Test win.","rating":90,"tier":"S","basePrice":50,"emoji":"🐯"}
 ]

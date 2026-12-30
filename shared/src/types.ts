@@ -111,6 +111,7 @@ export interface PublicRoomSnapshot {
   autoFillCount: number;
   currentLot: LotState | null;
   aiGenerationsUsed: number;
+  stealthMode?: boolean;
   winnerSummary: WinnerSummary | null;
   bestSquadAward: BestSquadAward | null;
 }
@@ -130,6 +131,7 @@ export interface RoomState {
   totalLotsInCurrentRound: number;
   currentLotIndex: number;
   aiGenerationsUsed: number;
+  stealthMode?: boolean;
   lastActivityAt: number;
   /** Private: maps playerId -> secret sessionToken. Never sent to clients. */
   sessionTokens: Record<string, string>;

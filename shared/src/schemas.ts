@@ -158,7 +158,17 @@ export const BackInSchema = z.object({
 });
 
 export const HostControlSchema = z.object({
-  action: z.enum(['pause', 'resume', 'sell', 'skip', 'selectLot', 'pushCharacter', 'kick', 'endGame']),
+  action: z.enum([
+    'pause',
+    'resume',
+    'sell',
+    'skip',
+    'selectLot',
+    'pushCharacter',
+    'toggleStealth',
+    'kick',
+    'endGame',
+  ]),
   targetPlayerId: z.string().min(1).optional(),
   characterId: z.string().min(1).optional(),
   character: CharacterSchema.optional(),
@@ -191,6 +201,7 @@ export const RoomStateSnapshotSchema = z.object({
   totalLotsInCurrentRound: z.number().int().min(0),
   currentLotIndex: z.number().int().min(0),
   aiGenerationsUsed: z.number().int().min(0),
+  stealthMode: z.boolean().optional(),
   lastActivityAt: z.number(),
   sessionTokens: z.record(z.string(), z.string()),
   activeConnectionIds: z.record(z.string(), z.string()),

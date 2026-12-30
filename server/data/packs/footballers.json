@@ -82,5 +82,10 @@
   {"id":"fb-81","name":"Jamie Vardy","description":"Cinderella-story striker who fired Leicester to the 2016 title.","rating":75,"tier":"B","basePrice":20,"emoji":"🦊"},
   {"id":"fb-82","name":"Olivier Giroud","description":"France's all-time top men's scorer and aerial target man.","rating":75,"tier":"B","basePrice":20,"emoji":"⚽"},
   {"id":"fb-83","name":"Peter Crouch","description":"Two-meter English striker famous for acrobatic volleys.","rating":65,"tier":"C","basePrice":10,"emoji":"🤖"},
-  {"id":"fb-84","name":"Harry Maguire","description":"Aerial-dominant English center-back.","rating":67,"tier":"C","basePrice":10,"emoji":"🧱"}
+  {"id":"fb-84","name":"Harry Maguire","description":"Aerial-dominant English center-back.","rating":67,"tier":"C","basePrice":10,"emoji":"🧱"},
+  {"id":"fb-85","name":"Ferenc Puskas","description":"Hungarian Galloping Major who inspired the FIFA Puskas Award.","rating":96,"tier":"S","basePrice":50,"emoji":"🏆"},
+  {"id":"fb-86","name":"Lev Yashin","description":"Black Spider, only goalkeeper to win the Ballon d'Or.","rating":96,"tier":"S","basePrice":50,"emoji":"🧤"},
+  {"id":"fb-87","name":"Alfredo Di Stefano","description":"Blond Arrow who led Real Madrid to five straight European Cups.","rating":96,"tier":"S","basePrice":50,"emoji":"👑"},
+  {"id":"fb-88","name":"Garrincha","description":"Brazilian dribbling wizard of the 1958 and 1962 World Cups.","rating":95,"tier":"S","basePrice":50,"emoji":"⚡"},
+  {"id":"fb-89","name":"Eusebio","description":"Black Panther of Portugal and 1966 World Cup Golden Boot winner.","rating":94,"tier":"S","basePrice":50,"emoji":"🐆"}
 ]

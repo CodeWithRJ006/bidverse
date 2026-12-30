@@ -135,8 +135,8 @@ function shuffleArray<T>(items: readonly T[], rng: Rng): T[] {
 }
 
 /**
- * Mixes all characters unpredictably while pacing S-tier (OP / OG) characters
- * into the middle window (~25% to ~75%) of the auction queue.
+ * Mixes all characters unpredictably across start, middle, and end so
+ * S-tier (OP / OG) surprises can drop early, dominate the middle, or clutch at the end.
  */
 export function paceAndShufflePool(
   characters: readonly Character[],
@@ -154,16 +154,22 @@ export function paceAndShufflePool(
     rng,
   );
 
-  const total = characters.length;
-  const frontCount = Math.min(others.length, Math.floor(total * 0.25));
-  const front = others.slice(0, frontCount);
-  const restOthers = others.slice(frontCount);
+  // Split S-tier: ~15% early surprises, ~65% intense middle, ~20% late-game finishers
+  const earlySCount = Math.min(sTier.length, Math.max(1, Math.floor(sTier.length * 0.15)));
+  const lateSCount = Math.min(
+    sTier.length - earlySCount,
+    Math.max(1, Math.floor(sTier.length * 0.2)),
+  );
+  const earlyS = sTier.slice(0, earlySCount);
+  const midS = sTier.slice(earlySCount, sTier.length - lateSCount);
+  const lateS = sTier.slice(sTier.length - lateSCount);
 
-  // Interleave S-tier with the middle slice of non-S characters
-  const backCount = Math.min(restOthers.length, Math.floor(total * 0.22));
-  const middleOthers = restOthers.slice(0, restOthers.length - backCount);
-  const back = restOthers.slice(restOthers.length - backCount);
-  const middle = shuffleArray([...sTier, ...middleOthers], rng);
+  const frontCut = Math.floor(others.length * 0.25);
+  const backCut = Math.floor(others.length * 0.75);
+
+  const front = shuffleArray([...earlyS, ...others.slice(0, frontCut)], rng);
+  const middle = shuffleArray([...midS, ...others.slice(frontCut, backCut)], rng);
+  const back = shuffleArray([...lateS, ...others.slice(backCut)], rng);
 
   return [...front, ...middle, ...back];
 }
@@ -222,6 +228,7 @@ export function createRoom(params: {
     totalLotsInCurrentRound: 0,
     currentLotIndex: 0,
     aiGenerationsUsed: 0,
+    stealthMode: false,
     lastActivityAt: params.now,
     sessionTokens: { [host.id]: params.sessionToken },
     activeConnectionIds: { [host.id]: params.connectionId },
@@ -1008,7 +1015,16 @@ export function hostControl(
   prevState: RoomState,
   params: {
     actorId: string;
-    action: 'pause' | 'resume' | 'sell' | 'skip' | 'selectLot' | 'pushCharacter' | 'kick' | 'endGame';
+    action:
+      | 'pause'
+      | 'resume'
+      | 'sell'
+      | 'skip'
+      | 'selectLot'
+      | 'pushCharacter'
+      | 'toggleStealth'
+      | 'kick'
+      | 'endGame';
     targetPlayerId?: string;
     characterId?: string;
     character?: Character;
@@ -1167,6 +1183,13 @@ export function hostControl(
         { type: 'LOT_STARTED', lot: nextLot },
         { type: 'ROOM_UPDATED' },
       ]);
+    }
+
+    case 'toggleStealth': {
+      const state = cloneState(prevState);
+      state.stealthMode = !Boolean(state.stealthMode);
+      state.lastActivityAt = params.now;
+      return okResult(state, [{ type: 'ROOM_UPDATED' }]);
     }
 
     case 'skip': {
@@ -1378,6 +1401,7 @@ export function toPublicSnapshot(state: RoomState, viewerPlayerId?: string): Pub
     autoFillCount: state.autoFillPool.length,
     currentLot: state.currentLot ? structuredClone(state.currentLot) : null,
     aiGenerationsUsed: state.aiGenerationsUsed,
+    stealthMode: Boolean(state.stealthMode),
     winnerSummary: state.winnerSummary ? structuredClone(state.winnerSummary) : null,
     bestSquadAward: state.bestSquadAward ? structuredClone(state.bestSquadAward) : null,
   };

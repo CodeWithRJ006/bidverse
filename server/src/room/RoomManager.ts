@@ -29,6 +29,7 @@ import {
   expireLotTimer,
   hostControl,
   joinRoom,
+  paceAndShufflePool,
   passLot,
   placeBid,
   reconnectPlayer,
@@ -393,7 +394,7 @@ export class RoomManager {
       const room = this.rooms.get(code);
       if (!room) throw new Error('Room not found');
       const required = calculatePoolSize(room.players.length);
-      const pack = getBuiltInPack(room.theme.id);
+      const pack = paceAndShufflePool(getBuiltInPack(room.theme.id));
       const selected = pack.slice(0, required);
       const result: ListGenerationResult =
         selected.length >= required
@@ -527,7 +528,16 @@ export class RoomManager {
   async hostControl(params: {
     code: string;
     actorId: string;
-    action: 'pause' | 'resume' | 'sell' | 'skip' | 'selectLot' | 'pushCharacter' | 'kick' | 'endGame';
+    action:
+      | 'pause'
+      | 'resume'
+      | 'sell'
+      | 'skip'
+      | 'selectLot'
+      | 'pushCharacter'
+      | 'toggleStealth'
+      | 'kick'
+      | 'endGame';
     targetPlayerId?: string;
     characterId?: string;
     character?: Character;

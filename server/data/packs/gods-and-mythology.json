@@ -82,5 +82,10 @@
   {"id":"gods-81","name":"Iris","description":"Greek goddess of the rainbow and divine messenger.","rating":64,"tier":"C","basePrice":10,"emoji":"🌈"},
   {"id":"gods-82","name":"Morpheus","description":"Greek deity of dreams shaping nocturnal visions.","rating":67,"tier":"C","basePrice":10,"emoji":"💤"},
   {"id":"gods-83","name":"Janus","description":"Roman two-faced god of beginnings, gates, and transitions.","rating":66,"tier":"C","basePrice":10,"emoji":"🚪"},
-  {"id":"gods-84","name":"Bellona","description":"Roman goddess of war and strategic defense.","rating":64,"tier":"C","basePrice":10,"emoji":"🛡️"}
+  {"id":"gods-84","name":"Bellona","description":"Roman goddess of war and strategic defense.","rating":64,"tier":"C","basePrice":10,"emoji":"🛡️"},
+  {"id":"gods-85","name":"Adi Parashakti","description":"Supreme primordial cosmic energy in Hindu tradition.","rating":100,"tier":"S","basePrice":50,"emoji":"🕉️"},
+  {"id":"gods-86","name":"Nyx","description":"Primordial Greek goddess of the night feared even by Zeus.","rating":97,"tier":"S","basePrice":50,"emoji":"🌌"},
+  {"id":"gods-87","name":"Chronos","description":"Primordial Greek personification of eternal time.","rating":97,"tier":"S","basePrice":50,"emoji":"⏳"},
+  {"id":"gods-88","name":"Pangu","description":"Primordial Chinese giant who separated heaven and earth.","rating":96,"tier":"S","basePrice":50,"emoji":"🌏"},
+  {"id":"gods-89","name":"Izanagi","description":"Japanese Shinto creator deity who shaped the islands of Japan.","rating":96,"tier":"S","basePrice":50,"emoji":"🌅"}
 ]

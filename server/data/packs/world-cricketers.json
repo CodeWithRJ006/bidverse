@@ -82,5 +82,9 @@
   {"id":"wcr-81","name":"Jonny Bairstow","description":"Aggressive England red-ball and white-ball batter.","rating":78,"tier":"B","basePrice":20,"emoji":"🔥"},
   {"id":"wcr-82","name":"Jofra Archer","description":"High-pace England bowler key to the 2019 Super Over.","rating":78,"tier":"B","basePrice":20,"emoji":"💨"},
   {"id":"wcr-83","name":"Tamim Iqbal","description":"Bangladesh's all-time leading international run-scorer.","rating":74,"tier":"B","basePrice":20,"emoji":"🏏"},
-  {"id":"wcr-84","name":"Sikandar Raza","description":"Zimbabwe's inspirational all-rounder and T20 star.","rating":73,"tier":"B","basePrice":20,"emoji":"🌟"}
+  {"id":"wcr-84","name":"Sikandar Raza","description":"Zimbabwe's inspirational all-rounder and T20 star.","rating":73,"tier":"B","basePrice":20,"emoji":"🌟"},
+  {"id":"wcr-85","name":"WG Grace","description":"19th-century pioneer who shaped modern cricket.","rating":94,"tier":"S","basePrice":50,"emoji":"🎩"},
+  {"id":"wcr-86","name":"Jack Hobbs","description":"The Master, all-time leading first-class century maker with 199 tons.","rating":95,"tier":"S","basePrice":50,"emoji":"👑"},
+  {"id":"wcr-87","name":"Sydney Barnes","description":"Legendary English bowler with 189 wickets in just 27 Tests.","rating":94,"tier":"S","basePrice":50,"emoji":"🎯"},
+  {"id":"wcr-88","name":"Victor Trumper","description":"Golden Age Australian batting artist celebrated worldwide.","rating":92,"tier":"S","basePrice":50,"emoji":"✨"}
 ]

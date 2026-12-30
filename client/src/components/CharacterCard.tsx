@@ -3,11 +3,13 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { TIER_STYLES } from '../lib/themes';
 import { CharacterArtwork } from './CharacterArtwork';
+import { PythonCamoBlock } from './PythonCamoBlock';
 
 interface CharacterCardProps {
   character: Character;
   accentColor: string;
   themeId?: ThemeId;
+  stealthMode?: boolean;
   compact?: boolean;
 }
 
@@ -15,6 +17,7 @@ export function CharacterCard({
   character,
   accentColor,
   themeId,
+  stealthMode = false,
   compact = false,
 }: CharacterCardProps) {
   const tierStyle = TIER_STYLES[character.tier];
@@ -50,7 +53,9 @@ export function CharacterCard({
 
       <div className="flex items-center justify-between gap-3.5">
         <div className="flex items-center gap-3.5 min-w-0">
-          {!imgFailed ? (
+          {stealthMode ? (
+            <PythonCamoBlock character={character} compact={compact} />
+          ) : !imgFailed ? (
             <div
               className={`relative shrink-0 overflow-hidden rounded-2xl border border-white/20 bg-slate-950 ${
                 compact ? 'h-14 w-14' : 'h-24 w-24 sm:h-28 sm:w-28'

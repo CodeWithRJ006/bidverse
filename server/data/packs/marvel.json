@@ -82,5 +82,13 @@
   {"id":"marvel-81","name":"Korg","description":"Friendly Kronan gladiator from Sakaar.","rating":62,"tier":"C","basePrice":10,"emoji":"🪨"},
   {"id":"marvel-82","name":"M'Baku","description":"Formidable leader of Wakanda's Jabari tribe.","rating":66,"tier":"C","basePrice":10,"emoji":"🦍"},
   {"id":"marvel-83","name":"Heimdall","description":"All-seeing guardian of Asgard's Bifrost bridge.","rating":67,"tier":"C","basePrice":10,"emoji":"🗡️"},
-  {"id":"marvel-84","name":"Quicksilver","description":"Supersonic mutant speedster moving faster than sight.","rating":67,"tier":"C","basePrice":10,"emoji":"💨"}
+  {"id":"marvel-84","name":"Quicksilver","description":"Supersonic mutant speedster moving faster than sight.","rating":67,"tier":"C","basePrice":10,"emoji":"💨"},
+  {"id":"marvel-85","name":"The One Above All","description":"Supreme omnipotent creator of the Marvel multiverse (TOAA).","rating":100,"tier":"S","basePrice":50,"emoji":"✨"},
+  {"id":"marvel-86","name":"The One Below All","description":"Primordial shadow counterpart of TOAA ruling the Below-Place (TOBA).","rating":99,"tier":"S","basePrice":50,"emoji":"🌑"},
+  {"id":"marvel-87","name":"The Beyonders","description":"Ivory Kings from outside the multiverse who shaped Secret Wars.","rating":99,"tier":"S","basePrice":50,"emoji":"🌌"},
+  {"id":"marvel-88","name":"Molecule Man","description":"Owen Reece, omniversal reality-warper holding cosmic power.","rating":98,"tier":"S","basePrice":50,"emoji":"⚛️"},
+  {"id":"marvel-89","name":"Living Tribunal","description":"Three-faced cosmic judge safeguarding multiversal balance.","rating":98,"tier":"S","basePrice":50,"emoji":"⚖️"},
+  {"id":"marvel-90","name":"Franklin Richards","description":"Omega-level mutant capable of creating pocket universes.","rating":97,"tier":"S","basePrice":50,"emoji":"🌠"},
+  {"id":"marvel-91","name":"Galactus","description":"Devourer of Worlds wielding the Power Cosmic.","rating":96,"tier":"S","basePrice":50,"emoji":"🪐"},
+  {"id":"marvel-92","name":"Knull","description":"Primordial God of the Symbiotes wielding All-Black the Necrosword.","rating":96,"tier":"S","basePrice":50,"emoji":"🖤"}
 ]

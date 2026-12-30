@@ -82,5 +82,11 @@
   {"id":"ani-81","name":"Yamcha","description":"Desert bandit martial artist famed for Wolf Fang Fist.","rating":60,"tier":"C","basePrice":10,"emoji":"🐺"},
   {"id":"ani-82","name":"Buggy the Clown","description":"Flashy pirate captain who somehow fails upward to Emperor.","rating":67,"tier":"C","basePrice":10,"emoji":"🤡"},
   {"id":"ani-83","name":"Kon","description":"Stuffed-lion mod soul providing comic relief in Bleach.","rating":56,"tier":"C","basePrice":10,"emoji":"🦁"},
-  {"id":"ani-84","name":"Krillin","description":"Earth's bravest martial artist and Goku's lifelong best friend.","rating":69,"tier":"B","basePrice":20,"emoji":"☀️"}
+  {"id":"ani-84","name":"Krillin","description":"Earth's bravest martial artist and Goku's lifelong best friend.","rating":69,"tier":"B","basePrice":20,"emoji":"☀️"},
+  {"id":"ani-85","name":"Zeno","description":"Omni-King of all twelve Dragon Ball universes.","rating":100,"tier":"S","basePrice":50,"emoji":"👑"},
+  {"id":"ani-86","name":"Anti-Spiral","description":"Collective cosmic entity controlling probability and dimensions.","rating":98,"tier":"S","basePrice":50,"emoji":"🌀"},
+  {"id":"ani-87","name":"Truth (FMA)","description":"Omniscient gatekeeper of alchemy representing the universe itself.","rating":99,"tier":"S","basePrice":50,"emoji":"👁️"},
+  {"id":"ani-88","name":"Rimuru Tempest","description":"Demon Lord slime evolved into a multiverse-spanning True Dragon.","rating":97,"tier":"S","basePrice":50,"emoji":"💧"},
+  {"id":"ani-89","name":"Anos Voldigoad","description":"Demon King of Tyranny who shatters fate and time.","rating":97,"tier":"S","basePrice":50,"emoji":"🖤"},
+  {"id":"ani-90","name":"Featherine Augustus Aurora","description":"Meta-narrative witch rewriting reality like a script.","rating":99,"tier":"S","basePrice":50,"emoji":"📜"}
 ]

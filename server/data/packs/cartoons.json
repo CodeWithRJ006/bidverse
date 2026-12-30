@@ -82,5 +82,9 @@
   {"id":"cart-81","name":"Taz","description":"Whirling Tasmanian Devil tearing through everything in sight.","rating":72,"tier":"B","basePrice":20,"emoji":"🌪️"},
   {"id":"cart-82","name":"Tweety Bird","description":"Clever yellow canary outwitting Sylvester.","rating":68,"tier":"B","basePrice":20,"emoji":"🐤"},
   {"id":"cart-83","name":"Sylvester","description":"Tuxedo cat forever thwarted in pursuit of Tweety.","rating":66,"tier":"C","basePrice":10,"emoji":"🐱"},
-  {"id":"cart-84","name":"Scrappy-Doo","description":"Tiny overconfident pup ready to take on any monster.","rating":58,"tier":"C","basePrice":10,"emoji":"🐾"}
+  {"id":"cart-84","name":"Scrappy-Doo","description":"Tiny overconfident pup ready to take on any monster.","rating":58,"tier":"C","basePrice":10,"emoji":"🐾"},
+  {"id":"cart-85","name":"Alien X","description":"Omnipotent Celestialsapien form of Ben Tennyson.","rating":99,"tier":"S","basePrice":50,"emoji":"🌌"},
+  {"id":"cart-86","name":"GOLB","description":"Primordial embodiment of chaos in Adventure Time.","rating":97,"tier":"S","basePrice":50,"emoji":"👁️"},
+  {"id":"cart-87","name":"Uncle Grandpa","description":"Reality-bending toon-force mentor to every kid in the world.","rating":96,"tier":"S","basePrice":50,"emoji":"🌈"},
+  {"id":"cart-88","name":"Discord","description":"Draconequus spirit of chaos bending reality at a snap.","rating":95,"tier":"S","basePrice":50,"emoji":"🐉"}
 ]
