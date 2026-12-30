@@ -136,23 +136,30 @@ export function CharacterCard({
       />
 
       <div className="flex flex-col sm:flex-row items-center sm:items-stretch">
-        {/* Epic 3:4 Portrait Showcase with blurred ambient backdrop + crisp uncropped foreground */}
-        <div className="relative w-full sm:w-60 md:w-64 aspect-[4/3] sm:aspect-[3/4] shrink-0 overflow-hidden bg-slate-950">
+        {/* Epic 3:4 Portrait Showcase blended seamlessly into ambient stage */}
+        <div className="relative w-full sm:w-64 md:w-72 aspect-[4/3] sm:aspect-[3/4] shrink-0 overflow-hidden">
           {!imgFailed && !stealthMode ? (
             <>
-              <img
-                src={imgSrc}
-                alt=""
-                aria-hidden="true"
-                className="absolute inset-0 h-full w-full object-cover scale-115 blur-xl opacity-45"
+              {/* Character ambient backlight behind portrait */}
+              <div
+                className="pointer-events-none absolute inset-4 rounded-full blur-3xl opacity-45"
+                style={{
+                  background: `radial-gradient(circle, ${aura.primary}, ${aura.secondary}, transparent 70%)`,
+                }}
               />
               <img
                 src={imgSrc}
                 alt={character.name}
                 onError={() => setImgFailed(true)}
-                className="relative z-10 h-full w-full object-contain p-1.5 drop-shadow-[0_8px_24px_rgba(0,0,0,0.85)] transition-transform duration-700 hover:scale-105"
+                className="relative z-10 h-full w-full object-contain p-2 drop-shadow-[0_12px_32px_rgba(0,0,0,0.9)] transition-transform duration-700 hover:scale-105"
+                style={{
+                  WebkitMaskImage:
+                    'radial-gradient(ellipse 84% 88% at 50% 46%, #000 58%, transparent 100%)',
+                  maskImage:
+                    'radial-gradient(ellipse 84% 88% at 50% 46%, #000 58%, transparent 100%)',
+                }}
               />
-              <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent sm:bg-gradient-to-r sm:from-transparent sm:via-transparent sm:to-slate-950/60" />
+              <div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-slate-950/85 via-transparent to-transparent sm:bg-gradient-to-r sm:from-transparent sm:via-transparent sm:to-slate-950/75" />
             </>
           ) : (
             <div className="flex h-full w-full items-center justify-center p-6">

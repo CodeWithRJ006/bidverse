@@ -1,4 +1,5 @@
 import type { ThemeId } from '@bidverse/shared';
+import { getBuiltInPack } from '../packs/packLoader.js';
 
 const imageCache = new Map<string, string | null>();
 const MAX_CACHE_SIZE = 2500;
@@ -79,9 +80,20 @@ export async function resolveCharacterImage(
   name: string,
   themeId?: ThemeId,
 ): Promise<string | null> {
-  const cacheKey = `${themeId ?? 'any'}::${name.trim().toLowerCase()}`;
+  const norm = name.trim().toLowerCase();
+  const cacheKey = `${themeId ?? 'any'}::${norm}`;
   if (imageCache.has(cacheKey)) {
     return imageCache.get(cacheKey) ?? null;
+  }
+
+  if (themeId && themeId !== 'custom') {
+    const packMatch = getBuiltInPack(themeId).find(
+      (c) => c.name.trim().toLowerCase() === norm && c.imageUrl,
+    );
+    if (packMatch?.imageUrl) {
+      setCache(cacheKey, packMatch.imageUrl);
+      return packMatch.imageUrl;
+    }
   }
 
   const hint = themeId ? THEME_HINTS[themeId] : undefined;
