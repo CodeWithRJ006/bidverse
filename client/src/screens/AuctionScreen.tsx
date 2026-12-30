@@ -23,6 +23,7 @@ import { CountdownRing } from '../components/CountdownRing';
 import { EmojiBar } from '../components/EmojiBar';
 import { PlayerStrip } from '../components/PlayerStrip';
 import { SoldOverlay } from '../components/SoldOverlay';
+import { StealthLeetCodeView } from '../components/StealthLeetCodeView';
 import { useCountdown } from '../hooks/useCountdown';
 import type { ClosedLotBanner, FloatingReaction } from '../hooks/useRoom';
 import { sound } from '../lib/sound';
@@ -109,33 +110,146 @@ export function AuctionScreen({
     C: 'rgba(52, 211, 153, 0.12)',
   };
   const isStealth = Boolean(snapshot.stealthMode);
-  const ambientTierGlow = isStealth
-    ? 'rgba(15, 23, 42, 0.05)'
-    : lot
-      ? TIER_AMBIENT[lot.character.tier]
-      : 'rgba(251, 191, 36, 0.08)';
+  const ambientTierGlow = lot ? TIER_AMBIENT[lot.character.tier] : 'rgba(251, 191, 36, 0.08)';
+
+  if (isStealth && lot) {
+    return (
+      <>
+        <StealthLeetCodeView
+          snapshot={snapshot}
+          me={me}
+          lot={lot}
+          remainingMs={remainingMs}
+          isPaused={isPaused}
+          isTimerExpired={isTimerExpired}
+          pending={pending}
+          error={error}
+          onBid={onBid}
+          onPass={onPass}
+          onBackIn={onBackIn}
+          onHostControl={onHostControl}
+          onOpenPicker={() => setPickerOpen(true)}
+        />
+
+        {/* Host Character Picker Modal (shared with Stealth mode) */}
+        {pickerOpen && isHost && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+            <div className="w-full max-w-lg rounded-2xl border border-white/15 bg-slate-900 p-4 sm:p-5 shadow-2xl space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-white">
+                  Pick or Create Character to Put on Stage
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setPickerOpen(false)}
+                  className="text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!customName.trim()) return;
+                  const character: Character = {
+                    id: `host-push-${Date.now()}`,
+                    name: customName.trim(),
+                    description: customDesc.trim() || 'Host special entry',
+                    rating: Math.max(1, Math.min(100, Number(customRating) || 85)),
+                    tier: customTier,
+                    basePrice: getBasePriceForTier(customTier),
+                    emoji: '⭐',
+                  };
+                  await onHostControl('pushCharacter', undefined, undefined, character);
+                  setCustomName('');
+                  setCustomDesc('');
+                  setPickerOpen(false);
+                }}
+                className="rounded-xl border border-amber-400/30 bg-slate-950/80 p-3 space-y-2"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                  <input
+                    type="text"
+                    placeholder="Character name"
+                    value={customName}
+                    onChange={(e) => setCustomName(e.target.value)}
+                    className="sm:col-span-2 rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+                  />
+                  <select
+                    value={customTier}
+                    onChange={(e) => setCustomTier(e.target.value as Tier)}
+                    className="rounded-lg border border-white/10 bg-slate-900 px-2 py-1.5 text-xs text-white"
+                  >
+                    <option value="S">Tier S (50 Cr)</option>
+                    <option value="A">Tier A (30 Cr)</option>
+                    <option value="B">Tier B (20 Cr)</option>
+                    <option value="C">Tier C (10 Cr)</option>
+                  </select>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={customRating}
+                    onChange={(e) => setCustomRating(Number(e.target.value))}
+                    aria-label="Custom character rating"
+                    className="rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="One-line description (optional)"
+                    value={customDesc}
+                    onChange={(e) => setCustomDesc(e.target.value)}
+                    className="flex-1 rounded-lg border border-white/10 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+                  />
+                  <button
+                    type="submit"
+                    disabled={pending || !customName.trim()}
+                    className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400 cursor-pointer disabled:opacity-40"
+                  >
+                    Put on Stage
+                  </button>
+                </div>
+              </form>
+              <div className="max-h-72 overflow-y-auto space-y-1.5 pr-1">
+                {queuedChars.map((ch) => (
+                  <div
+                    key={`${ch.source}-${ch.id}`}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2"
+                  >
+                    <span className="truncate text-xs font-bold text-white">
+                      {ch.name} ({ch.tier} · {ch.rating})
+                    </span>
+                    <button
+                      type="button"
+                      disabled={pending}
+                      onClick={async () => {
+                        await onHostControl('selectLot', undefined, ch.id);
+                        setPickerOpen(false);
+                      }}
+                      className="shrink-0 rounded-lg bg-indigo-500 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-indigo-400 cursor-pointer"
+                    >
+                      Put on Stage
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <div
-      className={`relative mx-auto max-w-6xl px-3 sm:px-4 py-4 space-y-4 pb-16 ${
-        isStealth ? 'font-mono' : ''
-      }`}
-      style={
-        isStealth
-          ? undefined
-          : {
-              backgroundImage: `radial-gradient(circle at 50% 0%, ${ambientTierGlow}, transparent 55%), radial-gradient(circle at 85% 20%, ${snapshot.theme.accentColor}22, transparent 45%)`,
-            }
-      }
+      className="relative mx-auto max-w-6xl px-3 sm:px-4 py-4 space-y-4 pb-16"
+      style={{
+        backgroundImage: `radial-gradient(circle at 50% 0%, ${ambientTierGlow}, transparent 55%), radial-gradient(circle at 85% 20%, ${snapshot.theme.accentColor}22, transparent 45%)`,
+      }}
     >
-      {!isStealth && <SoldOverlay banner={closedBanner} />}
-
-      {isStealth && (
-        <div className="rounded-lg border border-[#30363d] bg-[#0d1117] px-3 py-1.5 text-[11px] text-slate-400 flex items-center justify-between">
-          <span>~/workspace/bidverse/auction_solver.py — Python 3.12 (venv)</span>
-          <span className="text-emerald-400">● Ln 42, Col 18 · UTF-8</span>
-        </div>
-      )}
+      <SoldOverlay banner={closedBanner} />
 
       {/* Top broadcast bar */}
       <div className="rounded-2xl border border-white/10 bg-slate-900/90 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-lg">
