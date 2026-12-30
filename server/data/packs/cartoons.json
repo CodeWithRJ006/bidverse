@@ -77,7 +77,7 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "⌚",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/b/bf/Ben_Tennyson.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/ben10/images/9/9f/Ben_OV_crop.png/revision/latest/scale-to-width-down/163?cb=20190612105005"
   },
   {
     "id": "cart-09",
@@ -87,7 +87,7 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "💨",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/8/86/Avatar_Aang.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/avatar/images/a/ae/Aang_at_Jasmine_Dragon.png/revision/latest?cb=20250504214141"
   },
   {
     "id": "cart-10",
@@ -97,7 +97,7 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "🧪",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/a/a6/Rick_Sanchez.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/rickandmorty/images/a/a6/Rick_Sanchez.png/revision/latest/scale-to-width-down/471?cb=20250817060829"
   },
   {
     "id": "cart-11",
@@ -167,7 +167,7 @@
     "tier": "A",
     "basePrice": 30,
     "emoji": "🧠",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/9/99/Craig_McCracken.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/powerpuff/images/3/34/Mojo_Jojo.png/revision/latest?cb=20250920111216"
   },
   {
     "id": "cart-18",
@@ -327,7 +327,7 @@
     "tier": "A",
     "basePrice": 30,
     "emoji": "🌊",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/57/Katara_character.png/500px-Katara_character.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/avatar/images/7/7a/Katara_smiles_at_coronation.png/revision/latest?cb=20150104171449"
   },
   {
     "id": "cart-34",
@@ -337,7 +337,7 @@
     "tier": "A",
     "basePrice": 30,
     "emoji": "🔥",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/3/3e/Prince_Zuko.jpg/330px-Prince_Zuko.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/avatar/images/4/4b/Zuko.png/revision/latest?cb=20180630112142"
   },
   {
     "id": "cart-35",
@@ -347,7 +347,7 @@
     "tier": "A",
     "basePrice": 30,
     "emoji": "🪨",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/4/46/Toph_Beifong.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/avatar/images/4/46/Toph_Beifong.png/revision/latest?cb=20131230122047"
   },
   {
     "id": "cart-36",
@@ -367,7 +367,7 @@
     "tier": "A",
     "basePrice": 30,
     "emoji": "🍵",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/b/bb/General_Iroh.jpg/330px-General_Iroh.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/avatar/images/c/c1/Iroh_smiling.png/revision/latest?cb=20130626131914"
   },
   {
     "id": "cart-38",
@@ -577,7 +577,7 @@
     "tier": "B",
     "basePrice": 20,
     "emoji": "😰",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Dan_Harmon_%2827931105063%29_cropped.jpg/500px-Dan_Harmon_%2827931105063%29_cropped.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/rickandmorty/images/e/ee/Morty501.png/revision/latest?cb=20210827150137"
   },
   {
     "id": "cart-59",
@@ -847,7 +847,7 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "🌌",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Cupcake_aliens.jpg/500px-Cupcake_aliens.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/ben10/images/3/38/OV_AlienX.png/revision/latest/scale-to-width-down/270?cb=20250402070958"
   },
   {
     "id": "cart-86",
@@ -857,7 +857,7 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "👁️",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/c/c9/Adventure_Time_cast.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/adventuretimewithfinnandjake/images/4/4c/S6E38_GOLB.png/revision/latest/scale-to-width-down/499?cb=20170429102216"
   },
   {
     "id": "cart-87",
@@ -877,6 +877,6 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "🐉",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/4/4e/Discord_screenshot.png/330px-Discord_screenshot.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/mlp/images/1/1e/Discord_statue_ID_S2E01.png/revision/latest?cb=20131125170233"
   }
 ]

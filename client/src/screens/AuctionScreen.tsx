@@ -4,6 +4,7 @@ import {
   type PublicRoomSnapshot,
   type Tier,
 } from '@bidverse/shared';
+import { motion } from 'framer-motion';
 import {
   Code2,
   Gavel,
@@ -237,12 +238,39 @@ export function AuctionScreen({
   }
 
   return (
-    <div
-      className="relative mx-auto max-w-6xl px-3 sm:px-4 py-4 space-y-4 pb-16"
-      style={{
-        backgroundImage: `radial-gradient(circle at 50% 0%, ${ambientTierGlow}, transparent 55%), radial-gradient(circle at 85% 20%, ${snapshot.theme.accentColor}22, transparent 45%)`,
-      }}
-    >
+    <div className="relative mx-auto max-w-6xl px-3 sm:px-4 py-4 space-y-4 pb-16 overflow-hidden">
+      {/* Live Animated Ambient Spotlights */}
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <motion.div
+          animate={{
+            scale: [1, 1.18, 1],
+            opacity: [0.32, 0.52, 0.32],
+          }}
+          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -top-32 left-1/2 -translate-x-1/2 h-[480px] w-[720px] rounded-full blur-[130px]"
+          style={{ backgroundColor: snapshot.theme.accentColor }}
+        />
+        <motion.div
+          animate={{
+            x: [-30, 30, -30],
+            y: [0, -25, 0],
+            opacity: [0.16, 0.28, 0.16],
+          }}
+          transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute top-1/3 -right-24 h-80 w-80 rounded-full blur-[110px]"
+          style={{ backgroundColor: '#f59e0b' }}
+        />
+        <motion.div
+          animate={{
+            x: [25, -25, 25],
+            opacity: [0.14, 0.24, 0.14],
+          }}
+          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute bottom-10 -left-24 h-72 w-72 rounded-full blur-[110px]"
+          style={{ backgroundColor: '#6366f1' }}
+        />
+      </div>
+
       <SoldOverlay banner={closedBanner} />
 
       {/* Top broadcast bar */}

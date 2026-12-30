@@ -7,7 +7,7 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "🦇",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/c/c7/Batman_Infobox.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/0/08/Batman_Vol_3_131_Textless_Fabok_Variant.jpg/revision/latest/scale-to-width-down/395?cb=20230106222502"
   },
   {
     "id": "dc-02",
@@ -17,7 +17,7 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "🦸",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/3/35/Supermanflying.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/0/08/Summer_of_Superman_Special_Vol_1_1_Textless.jpg/revision/latest/scale-to-width-down/395?cb=20250416152204"
   },
   {
     "id": "dc-03",
@@ -27,7 +27,7 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "⚔️",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/6/6b/Wonder_Woman_750.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/c/c6/Wonder_Woman_Vol_6_1_Textless.jpg/revision/latest/scale-to-width-down/395?cb=20230919192422"
   },
   {
     "id": "dc-04",
@@ -37,7 +37,7 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "⚡",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/e/ed/The_Flash_Family.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/7/74/Flash_0006.jpg/revision/latest/scale-to-width-down/395?cb=20120215162619"
   },
   {
     "id": "dc-05",
@@ -77,7 +77,7 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "🔥",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/7/7b/Darkseid_%28circa_2026%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/b/b6/Darkseid_0007.jpg/revision/latest/scale-to-width-down/395?cb=20140901003141"
   },
   {
     "id": "dc-09",
@@ -87,7 +87,7 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "🃏",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/5/5f/Batman_Three_Jokers.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/4/41/Batman_Vol_2_23.1_The_Joker_Textless.jpg/revision/latest/scale-to-width-down/385?cb=20130904201016"
   },
   {
     "id": "dc-10",
@@ -207,7 +207,7 @@
     "tier": "A",
     "basePrice": 30,
     "emoji": "🗡️",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/SDCC_2012_-_Deathstroke_%287573091028%29.jpg/500px-SDCC_2012_-_Deathstroke_%287573091028%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/c/c4/Faces_of_Evil_Deathstroke_01.jpg/revision/latest/scale-to-width-down/400?cb=20130127191330"
   },
   {
     "id": "dc-22",
@@ -227,7 +227,7 @@
     "tier": "A",
     "basePrice": 30,
     "emoji": "🔥",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Lockheed_YF-97_Starfire_%28sn_50-955%29.jpg/500px-Lockheed_YF-97_Starfire_%28sn_50-955%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/7/7a/Tales_of_the_Titans_Vol_1_1_Textless.jpg/revision/latest/scale-to-width-down/395?cb=20230817142619"
   },
   {
     "id": "dc-24",
@@ -257,7 +257,7 @@
     "tier": "A",
     "basePrice": 30,
     "emoji": "🕯️",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/d/d0/Hellblazer_1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/c/cc/John_Constantine_0010.jpg/revision/latest/scale-to-width-down/398?cb=20120227070728"
   },
   {
     "id": "dc-27",
@@ -267,7 +267,7 @@
     "tier": "A",
     "basePrice": 30,
     "emoji": "⚡",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Fin_flash_of_the_United_Kingdom_1945.svg/500px-Fin_flash_of_the_United_Kingdom_1945.svg.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/9/9a/Batman_Vol_3_22_Textless_2.jpg/revision/latest/scale-to-width-down/467?cb=20170504015809"
   },
   {
     "id": "dc-28",
@@ -297,7 +297,7 @@
     "tier": "A",
     "basePrice": 30,
     "emoji": "🎭",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Little_Red_Riding_Hood_-_J._W._Smith.jpg/500px-Little_Red_Riding_Hood_-_J._W._Smith.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/1/13/Red_Hood_Outlaw_Vol_1_51_Textless_Variant.jpg/revision/latest/scale-to-width-down/395?cb=20201125000652"
   },
   {
     "id": "dc-31",
@@ -357,7 +357,7 @@
     "tier": "A",
     "basePrice": 30,
     "emoji": "🏍️",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Keith_Giffen_at_GalaxyCon_Richmond_in_2019.jpg/500px-Keith_Giffen_at_GalaxyCon_Richmond_in_2019.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/0/01/Lobo_036.jpg/revision/latest/scale-to-width-down/424?cb=20091018074554"
   },
   {
     "id": "dc-37",
@@ -477,7 +477,7 @@
     "tier": "B",
     "basePrice": 20,
     "emoji": "🐧",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/South_Shetland-2016-Deception_Island%E2%80%93Chinstrap_penguin_%28Pygoscelis_antarctica%29_04.jpg/330px-South_Shetland-2016-Deception_Island%E2%80%93Chinstrap_penguin_%28Pygoscelis_antarctica%29_04.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/1/1c/Batman_Vol_2_23.3_The_Penguin_Textless.jpg/revision/latest/scale-to-width-down/424?cb=20130918202628"
   },
   {
     "id": "dc-49",
@@ -527,7 +527,7 @@
     "tier": "B",
     "basePrice": 20,
     "emoji": "🕊️",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Cover_of_Peacemaker_no._1.jpg/500px-Cover_of_Peacemaker_no._1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/6/62/Peacemaker_Tries_Hard%21_Vol_1_3_Joe_Quinones_Variant_Textless.jpg/revision/latest/scale-to-width-down/395?cb=20231201155703"
   },
   {
     "id": "dc-54",
@@ -557,7 +557,7 @@
     "tier": "B",
     "basePrice": 20,
     "emoji": "🔥",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/View_of_Tillamook_Fire%2C_Oregon_from_airplane_-_NARA_-_299308.jpg/330px-View_of_Tillamook_Fire%2C_Oregon_from_airplane_-_NARA_-_299308.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/b/bf/The_Fury_of_Firestorm_Vol_2_1_Textless_Corona_Variant.jpg/revision/latest/scale-to-width-down/395?cb=20260409035614"
   },
   {
     "id": "dc-57",
@@ -567,7 +567,7 @@
     "tier": "B",
     "basePrice": 20,
     "emoji": "🔬",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Helium_atom_QM.svg/330px-Helium_atom_QM.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/f/f2/Justice_League_of_America_The_Atom_Rebirth_Vol_1_1_Textless_Variant.jpg/revision/latest/scale-to-width-down/395?cb=20170107070038"
   },
   {
     "id": "dc-58",
@@ -577,7 +577,7 @@
     "tier": "B",
     "basePrice": 20,
     "emoji": "🌀",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/PoliceComicNo15.jpg/330px-PoliceComicNo15.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/f/f0/Plastic_Man_13.jpg/revision/latest/scale-to-width-down/432?cb=20091015070513"
   },
   {
     "id": "dc-59",
@@ -587,7 +587,7 @@
     "tier": "B",
     "basePrice": 20,
     "emoji": "🌊",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/SDCC13_-_Aquaman_and_Mera_%289345255295%29.jpg/500px-SDCC13_-_Aquaman_and_Mera_%289345255295%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/b/be/Mera_0001.jpg/revision/latest/scale-to-width-down/394?cb=20161018180243"
   },
   {
     "id": "dc-60",
@@ -617,7 +617,7 @@
     "tier": "B",
     "basePrice": 20,
     "emoji": "🐆",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Male_cheetah_facing_left_in_South_Africa.jpg/330px-Male_cheetah_facing_left_in_South_Africa.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/a/a4/Barbara_Minerva_Prime_Earth_010.png/revision/latest/scale-to-width-down/497?cb=20240618194131"
   },
   {
     "id": "dc-63",
@@ -667,7 +667,7 @@
     "tier": "B",
     "basePrice": 20,
     "emoji": "🦍",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Gorilla_Grodd_-_The_Flash_106.png/330px-Gorilla_Grodd_-_The_Flash_106.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/d/d6/The_Flash_Vol_5_40_Textless_Variant.jpg/revision/latest/scale-to-width-down/395?cb=20180214161825"
   },
   {
     "id": "dc-68",
@@ -777,7 +777,7 @@
     "tier": "C",
     "basePrice": 10,
     "emoji": "🔥",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Heat_Wave.jpg/330px-Heat_Wave.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/4/44/Heat_Wave_Prime_Earth_0001.png/revision/latest/scale-to-width-down/470?cb=20231016213131"
   },
   {
     "id": "dc-79",
@@ -837,7 +837,7 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "✨",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/f/fb/Presence_-_DC_Comics_%28character%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/1/17/Presence_01.jpg/revision/latest/scale-to-width-down/600?cb=20100212043239"
   },
   {
     "id": "dc-85",
@@ -847,7 +847,7 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "🔥",
-    "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/Lucifer_tv_logo.svg/500px-Lucifer_tv_logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/6/60/Lucifer16.jpg/revision/latest/scale-to-width-down/384?cb=20150316155839"
   },
   {
     "id": "dc-86",
@@ -857,7 +857,7 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "⚡",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/4/4b/Michael_Demiurgos.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/f/ff/Lucifer_Vol_1_44_Textless.jpg/revision/latest/scale-to-width-down/406?cb=20160307175054"
   },
   {
     "id": "dc-87",
@@ -867,7 +867,7 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "🤖",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/3/35/Supermanflying.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/vsbattles/images/9/95/ThoughtRobotRender.png/revision/latest/scale-to-width-down/500?cb=20190721230929"
   },
   {
     "id": "dc-88",
@@ -877,7 +877,7 @@
     "tier": "S",
     "basePrice": 50,
     "emoji": "🔵",
-    "imageUrl": "https://upload.wikimedia.org/wikipedia/en/d/da/Doctor_Manhattan.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    "imageUrl": "https://static.wikia.nocookie.net/marvel_dc/images/d/d5/Doctor_Manhattan_Watchmen_0003.jpg/revision/latest/scale-to-width-down/384?cb=20171228073558"
   },
   {
     "id": "dc-89",
